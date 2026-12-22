@@ -4,6 +4,65 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-22 (later): Partial-JSON parser and a live-filling card
+
+### What I did
+
+- Wrote `parsePartialJson` (web) so the analysis card fills in while the answer streams.
+- Wrote the tests **first** (table-driven with `it.each`), all red, then made them green group by group.
+- Connected it in `app.ts` with a `computed` signal and updated the template.
+
+### Parser design: scan → cut → close → `JSON.parse`
+
+1. **Scan** the text once, tracking: `inString`, `escaped` (previous char was `\`), a **stack** of open
+   `{` / `[`, where the current string started, and whether it is a key or a value.
+2. **Cut** unfinished pieces at the end: a lone `\`, a half key (`"cat`), a trailing comma.
+3. **Close** the open string, then the brackets **in reverse** (last opened, first closed).
+4. Hand the result to the real `JSON.parse` - it decodes `\n`, `\"`, `\\`, `\u00e9` for me.
+
+Key vs value: a string is a **key** if the top of the stack is `{` and the last token was not `:`.
+
+Bugs I hit on the way:
+
+- Compared the stack to `'}'` - but the stack only holds **opening** brackets, so every bracket got
+  closed with `]`.
+- `result.slice(0, -1)` without `result =` - strings are immutable, the result was thrown away.
+- Removed the lone `\` **after** adding the closing `"` - so it removed my own quote.
+
+### Mutation testing found 2 weak tests
+
+18 green tests still missed 2 bugs:
+
+- `"Brackets { and ] inside"`: if the parser wrongly counted brackets in strings, `{` and `]` **cancel
+  out** and the test still passes. Fix: a row with a single unbalanced `{`.
+- Escaped quote: breaking escape handling still produced the **same** repaired text by luck. Fix: a row
+  that is cut right after `\"`.
+
+**Lesson:** a test can pass for the wrong reason. Check that tests **fail** when the code is wrong.
+
+### Connecting it to the UI
+
+- **Draft vs final:** the draft (parsed from unfinished text) is **not** validated - display only. Only
+  the server's Zod-checked `analysis` can be saved. The Save button appears only for the final result.
+- `draft = computed(() => parsePartialJson(rawJson()))` - no code in the `delta` handler; signals
+  re-run it automatically.
+- `as Partial<TicketAnalysis>` is a promise to TypeScript, not a check. OK only for display-only data.
+- `{}` is truthy → an empty card appeared on page load. Fixed with `Object.keys(card()).length > 0`.
+- Badges show only complete, valid values (no half enums like `urg`). The parser stays generic; the
+  component decides.
+- Re-parsing the whole text on every chunk is O(n²) overall but tiny here (~1,500 chars). For huge
+  responses I'd need an incremental parser.
+- The `PRIORITIES` / `CATEGORIES` / `SENTIMENTS` lists duplicate the `TicketAnalysis` type - they can
+  drift apart. On the server, Zod is the single source of truth.
+
+### Open questions
+
+- [ ] After Cancel or an error mid-stream, should the half-filled card stay or hide? (Decide in the
+      browser, write the reason here.)
+- [ ] Compare my parser with the `partial-json` npm package using the same tests.
+
+---
+
 ## 2026-12-22: First bug, first tests
 
 ### What I did
