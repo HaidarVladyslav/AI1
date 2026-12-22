@@ -32,7 +32,10 @@ export class TicketAnalyzerService {
         model: this.llm.model,
         max_tokens: 4000,
         // A simple classification task: low effort keeps it fast and cheap. Measure with the evals before raising it.
-        output_config: { effort: 'low', format: betaZodOutputFormat(TicketAnalysis) },
+        output_config: {
+          effort: 'low',
+          format: betaZodOutputFormat(TicketAnalysis),
+        },
         // If the model declines on a safety classifier, the API retries on a fallback model in the same call.
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
@@ -42,11 +45,20 @@ export class TicketAnalyzerService {
       { signal },
     );
 
+    // Recorded from the stream, because the SDK parses the JSON (and may throw) before
+    // finalMessage() is reachable - e.g. a reply cut off by max_tokens is invalid JSON.
+    let stopReason: string | null = null;
+
     try {
       // The JSON arrives token by token as text deltas. Forward them so the UI can show progress.
       for await (const event of stream) {
         if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
           yield { type: 'delta', text: event.delta.text };
+        }
+
+        // Arrives just before message_stop, i.e. before the SDK tries to parse the output.
+        if (event.type === 'message_delta') {
+          stopReason = event.delta.stop_reason;
         }
       }
 
@@ -59,7 +71,10 @@ export class TicketAnalyzerService {
       );
 
       if (message.stop_reason === 'refusal') {
-        yield { type: 'error', message: 'The model declined to analyze this ticket.' };
+        yield {
+          type: 'error',
+          message: 'The model declined to analyze this ticket.',
+        };
         return;
       }
       if (message.stop_reason === 'max_tokens') {
@@ -81,15 +96,36 @@ export class TicketAnalyzerService {
       yield { type: 'result', analysis: parsed.data, usage };
     } catch (err) {
       if (signal?.aborted) return; // the user cancelled - nothing to report
-      if (err instanceof Anthropic.RateLimitError) {
+      // Order matters: stop reasons first (they explain a parse failure), then the specific
+      // API errors, then AnthropicError last - it is the parent class of all the others.
+      if (stopReason === 'max_tokens') {
+        yield {
+          type: 'error',
+          message: 'The analysis was cut off (max_tokens). Try a shorter ticket.',
+        };
+      } else if (stopReason === 'refusal') {
+        yield { type: 'error', message: 'The model declined to analyze this ticket.' };
+      } else if (err instanceof Anthropic.RateLimitError) {
         yield {
           type: 'error',
           message: 'Rate limited by the LLM provider. Try again in a moment.',
         };
       } else if (err instanceof Anthropic.AuthenticationError) {
-        yield { type: 'error', message: 'LLM credentials are missing or invalid on the server.' };
+        yield {
+          type: 'error',
+          message: 'LLM credentials are missing or invalid on the server.',
+        };
       } else if (err instanceof Anthropic.APIError) {
-        yield { type: 'error', message: `LLM provider error (${err.status ?? 'network'}).` };
+        yield {
+          type: 'error',
+          message: `LLM provider error (${err.status ?? 'network'}).`,
+        };
+      } else if (err instanceof Anthropic.AnthropicError) {
+        // Not an HTTP error: the SDK could not parse the output against the Zod schema.
+        yield {
+          type: 'error',
+          message: 'The model returned output that does not match the schema.',
+        };
       } else {
         throw err;
       }
