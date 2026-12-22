@@ -6,7 +6,12 @@
 
   <section class="panel">
     <label for="ticket">Ticket text</label>
-    <textarea id="ticket" rows="6" [ngModel]="ticketText()" (ngModelChange)="ticketText.set($event)"></textarea>
+    <textarea
+      id="ticket"
+      rows="6"
+      [ngModel]="ticketText()"
+      (ngModelChange)="ticketText.set($event)"
+    ></textarea>
     <div class="actions">
       <button (click)="analyze()" [disabled]="!canAnalyze()">Analyze</button>
       @if (status() === 'streaming') {
@@ -64,7 +69,9 @@
       <ul class="saved">
         @for (t of saved(); track t.id) {
           <li>
-            <span class="badge" [attr.data-priority]="t.analysis.priority">{{ t.analysis.priority }}</span>
+            <span class="badge" [attr.data-priority]="t.analysis.priority">{{
+              t.analysis.priority
+            }}</span>
             {{ t.analysis.summary }}
           </li>
         }

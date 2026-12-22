@@ -42,20 +42,21 @@ development about 40x cheaper, and use `npm run eval` to see whether the quality
 
 ## Key files
 
-| File | What to learn from it |
-|---|---|
-| `api/src/tickets/ticket.schemas.ts` | One Zod schema = LLM contract + runtime validation + TS type |
-| `api/src/tickets/ticket-analyzer.service.ts` | Streaming, structured output, stop reasons, typed errors |
-| `api/src/tickets/tickets.controller.ts` | Streaming response with abort on disconnect |
-| `api/src/llm/llm.service.ts` | Single owner of the client, model and usage logging |
-| `api/src/tickets/save-ticket.tool.ts` | **Week 2 exercise**: tool use with approval |
-| `api/evals/` | Golden set + runner, your safety net for every prompt or model change |
-| `web/src/app/ticket-api.ts` | NDJSON reader over `fetch` |
-| `web/src/app/app.ts` | Signals state, cancel, confirm step; **Week 1 exercise** (partial JSON) |
+| File                                         | What to learn from it                                                   |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| `api/src/tickets/ticket.schemas.ts`          | One Zod schema = LLM contract + runtime validation + TS type            |
+| `api/src/tickets/ticket-analyzer.service.ts` | Streaming, structured output, stop reasons, typed errors                |
+| `api/src/tickets/tickets.controller.ts`      | Streaming response with abort on disconnect                             |
+| `api/src/llm/llm.service.ts`                 | Single owner of the client, model and usage logging                     |
+| `api/src/tickets/save-ticket.tool.ts`        | **Week 2 exercise**: tool use with approval                             |
+| `api/evals/`                                 | Golden set + runner, your safety net for every prompt or model change   |
+| `web/src/app/ticket-api.ts`                  | NDJSON reader over `fetch`                                              |
+| `web/src/app/app.ts`                         | Signals state, cancel, confirm step; **Week 1 exercise** (partial JSON) |
 
 ## Checklist
 
 ### Weeks 1-2 - LLM foundations
+
 - [ ] Get the scaffold running end to end; read every file in the table above
 - [ ] Exercise: render the analysis progressively from partial JSON (`app.ts`)
 - [ ] Add 7+ cases to `evals/golden.jsonl` (aim for 15); record the score per model
@@ -66,21 +67,25 @@ development about 40x cheaper, and use `npm run eval` to see whether the quality
 - [ ] Done when: streaming + cancel work, bad output never reaches the UI, tool runs only after approval, evals print a score, every call logs cost
 
 ### Weeks 3-5 - Production RAG
+
 - [ ] `docker compose up -d`; tickets move from memory to Postgres
 - [ ] Retrieval eval set first (~30 questions with the chunks that should come back): recall@k, MRR
 - [ ] Naive RAG, measure; then structure-aware chunking, hybrid search (pgvector + full-text, RRF), reranking, measuring each step
 - [ ] Ingestion as a BullMQ job with content hashing; permission filtering before retrieval; citations in the UI
 
 ### Weeks 6-8 - Workflows, then agents
+
 - [ ] Triage workflow in plain code: classify, retrieve, draft, wait for approval (BullMQ + run state in Postgres, idempotency keys)
 - [ ] Add one step where the model really chooses its tools
 - [ ] Try one framework for a week (Mastra or LangGraph.js) and decide if it earns its place
 - [ ] MCP server for the knowledge base (`@modelcontextprotocol/sdk` or `@nestjs/mcp`), connect it to Claude Code
 
 ### Weeks 9-10 - Evals and hardening
+
 - [ ] LLM-as-judge for draft quality, calibrated against ~30 tickets you labelled by hand
 - [ ] Evals in CI on every PR; model routing (cheap model for classification); prompt caching
 - [ ] Per-user rate limits and token budgets; red-team with the OWASP Top 10 for LLM Applications
 
 ### Week 11 - Ship
+
 - [ ] Dockerfiles for api and web, deploy, README with architecture diagram, short demo video

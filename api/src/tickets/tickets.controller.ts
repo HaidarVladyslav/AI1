@@ -29,7 +29,9 @@ export class TicketsController {
           if (done) controller.close();
           else controller.enqueue(JSON.stringify(value) + '\n');
         } catch {
-          controller.enqueue(JSON.stringify({ type: 'error', message: 'Unexpected server error.' }) + '\n');
+          controller.enqueue(
+            JSON.stringify({ type: 'error', message: 'Unexpected server error.' }) + '\n',
+          );
           controller.close();
         }
       },

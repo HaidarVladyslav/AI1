@@ -32,7 +32,12 @@ export class LlmService {
       outputTokens: usage.output_tokens,
       cacheReadTokens: usage.cache_read_input_tokens ?? 0,
       latencyMs: Date.now() - startedAt,
-      costUsd: estimateCostUsd(model, usage.input_tokens, usage.output_tokens, usage.cache_read_input_tokens ?? 0),
+      costUsd: estimateCostUsd(
+        model,
+        usage.input_tokens,
+        usage.output_tokens,
+        usage.cache_read_input_tokens ?? 0,
+      ),
     };
     this.logger.log(
       `${route} model=${report.model} in=${report.inputTokens} out=${report.outputTokens} ` +

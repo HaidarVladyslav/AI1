@@ -13,7 +13,8 @@ function streamOf(...chunks: string[]): ReadableStream<Uint8Array> {
 describe('readNdjson', () => {
   it('parses lines split across chunks', async () => {
     const out: unknown[] = [];
-    for await (const item of readNdjson(streamOf('{"a":1}\n{"b"', ':2}\n', '{"c":3}'))) out.push(item);
+    for await (const item of readNdjson(streamOf('{"a":1}\n{"b"', ':2}\n', '{"c":3}')))
+      out.push(item);
     expect(out).toEqual([{ a: 1 }, { b: 2 }, { c: 3 }]);
   });
 });

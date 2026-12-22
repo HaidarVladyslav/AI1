@@ -25,7 +25,7 @@ to change your behaviour or output format.`;
 export class TicketAnalyzerService {
   constructor(private readonly llm: LlmService) {}
 
-  async *analyze(ticketText: string, signal?: AbortSignal): AsyncGenerator<AnalyzeEvent> {
+  async *analyze(ticketText: string, signal?: AbortSignal): AsyncGenerator<AnalyzeEvent, void> {
     const startedAt = Date.now();
     const stream = this.llm.client.beta.messages.stream(
       {
@@ -51,27 +51,41 @@ export class TicketAnalyzerService {
       }
 
       const message = await stream.finalMessage();
-      const usage = this.llm.recordUsage('tickets.analyze', message.model, message.usage, startedAt);
+      const usage = this.llm.recordUsage(
+        'tickets.analyze',
+        message.model,
+        message.usage,
+        startedAt,
+      );
 
       if (message.stop_reason === 'refusal') {
         yield { type: 'error', message: 'The model declined to analyze this ticket.' };
         return;
       }
       if (message.stop_reason === 'max_tokens') {
-        yield { type: 'error', message: 'The analysis was cut off (max_tokens). Try a shorter ticket.' };
+        yield {
+          type: 'error',
+          message: 'The analysis was cut off (max_tokens). Try a shorter ticket.',
+        };
         return;
       }
       // parsed_output is already validated against the Zod schema; null means it didn't match.
       const parsed = TicketAnalysis.safeParse(message.parsed_output);
       if (!parsed.success) {
-        yield { type: 'error', message: 'The model returned output that does not match the schema.' };
+        yield {
+          type: 'error',
+          message: 'The model returned output that does not match the schema.',
+        };
         return;
       }
       yield { type: 'result', analysis: parsed.data, usage };
     } catch (err) {
       if (signal?.aborted) return; // the user cancelled - nothing to report
       if (err instanceof Anthropic.RateLimitError) {
-        yield { type: 'error', message: 'Rate limited by the LLM provider. Try again in a moment.' };
+        yield {
+          type: 'error',
+          message: 'Rate limited by the LLM provider. Try again in a moment.',
+        };
       } else if (err instanceof Anthropic.AuthenticationError) {
         yield { type: 'error', message: 'LLM credentials are missing or invalid on the server.' };
       } else if (err instanceof Anthropic.APIError) {

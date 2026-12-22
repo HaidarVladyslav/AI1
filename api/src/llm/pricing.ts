@@ -25,5 +25,7 @@ export function estimateCostUsd(
 ): number | null {
   const p = PRICES[model];
   if (!p) return null;
-  return (inputTokens * p.input + outputTokens * p.output + cacheReadTokens * p.cacheRead) / 1_000_000;
+  return (
+    (inputTokens * p.input + outputTokens * p.output + cacheReadTokens * p.cacheRead) / 1_000_000
+  );
 }

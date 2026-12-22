@@ -74,7 +74,9 @@ for (const c of cases) {
 }
 
 const score = passed / cases.length;
-console.log(`\nScore: ${passed}/${cases.length} (${(score * 100).toFixed(0)}%)  cost: $${totalCost.toFixed(4)}`);
+console.log(
+  `\nScore: ${passed}/${cases.length} (${(score * 100).toFixed(0)}%)  cost: $${totalCost.toFixed(4)}`,
+);
 if (score < PASS_THRESHOLD) {
   console.log(`Below threshold ${PASS_THRESHOLD * 100}%`);
   process.exit(1);

@@ -33,7 +33,12 @@ export class App {
   );
 
   constructor() {
-    this.api.list().then((t) => this.saved.set(t), () => {});
+    this.api.list().then(
+      (t) => this.saved.set(t),
+      () => {
+        // The saved list is optional: if it fails to load, the analyzer still works.
+      },
+    );
   }
 
   protected async analyze() {

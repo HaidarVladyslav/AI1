@@ -73,7 +73,9 @@ export class TicketApi {
     });
     if (!res.ok || !res.body) {
       const err = await res.json().catch(() => null);
-      const message = Array.isArray(err?.message) ? err.message.join(', ') : (err?.message ?? res.statusText);
+      const message = Array.isArray(err?.message)
+        ? err.message.join(', ')
+        : (err?.message ?? res.statusText);
       yield { type: 'error', message: `Request failed: ${message}` };
       return;
     }

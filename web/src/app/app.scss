@@ -6,11 +6,22 @@ main {
   gap: 16px;
 }
 
-h1 { margin: 0; font-size: 1.6rem; }
-h2 { margin: 0 0 8px; font-size: 1.05rem; }
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
 
-.muted { color: var(--muted); margin: 4px 0; }
-.small { font-size: 0.85rem; }
+.muted {
+  color: var(--muted);
+  margin: 4px 0;
+}
+.small {
+  font-size: 0.85rem;
+}
 
 .panel {
   background: var(--surface);
@@ -18,9 +29,16 @@ h2 { margin: 0 0 8px; font-size: 1.05rem; }
   border-radius: 10px;
   padding: 16px;
 }
-.panel.error { border-color: #d33; color: #d33; }
+.panel.error {
+  border-color: #d33;
+  color: #d33;
+}
 
-label { display: block; font-weight: 600; margin-bottom: 6px; }
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
 
 textarea {
   width: 100%;
@@ -34,7 +52,12 @@ textarea {
   resize: vertical;
 }
 
-.actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
 
 button {
   font: inherit;
@@ -44,8 +67,15 @@ button {
   background: var(--accent);
   color: #fff;
   cursor: pointer;
-  &:disabled { opacity: 0.5; cursor: default; }
-  &.secondary { background: transparent; color: var(--text); border-color: var(--border); }
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  &.secondary {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--border);
+  }
 }
 
 pre {
@@ -57,17 +87,40 @@ pre {
   overflow: auto;
 }
 
-.badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
 .badge {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.8rem;
   background: var(--border);
-  &[data-priority='urgent'] { background: #d33; color: #fff; }
-  &[data-priority='high'] { background: #e67e22; color: #fff; }
-  &[data-priority='medium'] { background: #f1c40f; color: #222; }
-  &[data-priority='low'] { background: #2ecc71; color: #fff; }
+  &[data-priority='urgent'] {
+    background: #d33;
+    color: #fff;
+  }
+  &[data-priority='high'] {
+    background: #e67e22;
+    color: #fff;
+  }
+  &[data-priority='medium'] {
+    background: #f1c40f;
+    color: #222;
+  }
+  &[data-priority='low'] {
+    background: #2ecc71;
+    color: #fff;
+  }
 }
 
-.saved { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.saved {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
