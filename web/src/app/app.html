@@ -32,13 +32,20 @@
     </section>
   }
 
-  @if (analysis(); as a) {
+  @if (hasCard()) {
+    @let a = card();
     <section class="panel">
       <h2>Analysis</h2>
       <div class="badges">
-        <span class="badge" [attr.data-priority]="a.priority">{{ a.priority }}</span>
-        <span class="badge">{{ a.category }}</span>
-        <span class="badge">{{ a.sentiment }}</span>
+        @if (PRIORITIES.includes(a.priority ?? '')) {
+          <span class="badge" [attr.data-priority]="a.priority">{{ a.priority }}</span>
+        }
+        @if (CATEGORIES.includes(a.category ?? '')) {
+          <span class="badge">{{ a.category }}</span>
+        }
+        @if (SENTIMENTS.includes(a.sentiment ?? '')) {
+          <span class="badge">{{ a.sentiment }}</span>
+        }
       </div>
       <p>{{ a.summary }}</p>
       <p class="muted">{{ a.priorityReason }}</p>
@@ -53,13 +60,15 @@
           {{ u.costUsd === null ? 'cost n/a' : '$' + u.costUsd.toFixed(5) }}
         </p>
       }
-      <div class="actions">
-        @if (isSaved()) {
-          <span>Saved ✓</span>
-        } @else {
-          <button (click)="confirmSave()">Confirm &amp; save ticket</button>
-        }
-      </div>
+      @if (analysis()) {
+        <div class="actions">
+          @if (isSaved()) {
+            <span>Saved ✓</span>
+          } @else {
+            <button (click)="confirmSave()">Confirm &amp; save ticket</button>
+          }
+        </div>
+      }
     </section>
   }
 

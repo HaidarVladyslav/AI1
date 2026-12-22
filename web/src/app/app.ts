@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SavedTicket, TicketAnalysis, TicketApi, UsageReport } from './ticket-api';
+import { parsePartialJson } from './partial-json';
 
 const SAMPLE =
   "Hi, since this morning none of our 40 users can log in - we get 'Error 503'. " +
@@ -27,10 +28,20 @@ export class App {
   protected readonly error = signal<string | null>(null);
   protected readonly saved = signal<SavedTicket[]>([]);
   protected readonly isSaved = signal(false);
+  protected readonly PRIORITIES = ['low', 'medium', 'high', 'urgent'];
+  protected readonly CATEGORIES = ['billing', 'bug', 'account', 'feature_request', 'other'];
+  protected readonly SENTIMENTS = ['positive', 'neutral', 'negative', 'angry'];
 
   protected readonly canAnalyze = computed(
     () => this.status() !== 'streaming' && this.ticketText().trim().length >= 10,
   );
+
+  protected readonly draft = computed(
+    () => parsePartialJson(this.rawJson()) as Partial<TicketAnalysis>,
+  );
+
+  protected readonly card = computed(() => this.analysis() ?? this.draft());
+  protected readonly hasCard = computed(() => Object.keys(this.card()).length > 0);
 
   constructor() {
     this.api.list().then(
@@ -55,9 +66,7 @@ export class App {
         switch (event.type) {
           case 'delta':
             this.rawJson.update((s) => s + event.text);
-            // WEEK 1 EXERCISE: parse the incomplete JSON here and fill the card progressively
-            // (e.g. show `summary` before `priority` has arrived). Hint: write a tolerant
-            // partial-JSON parser, or try the `partial-json` npm package, and compare.
+            // No parsing needed here: `draft` is computed from rawJson and updates by itself.
             break;
           case 'result':
             this.analysis.set(event.analysis);
