@@ -131,15 +131,53 @@ it on purpose showed the problem.
 Run `npm run eval` before **and** after every prompt or model change. Keep the change only if the
 score holds.
 
-| Date | Change | Model | Tickets | Score before | Score after | Kept? |
-| ---- | ------ | ----- | ------- | ------------ | ----------- | ----- |
-|      |        |       |         |              |             |       |
+| Date       | Change                           | Model     | Tickets | Score before | Score after | Kept? |
+| ---------- | -------------------------------- | --------- | ------- | ------------ | ----------- | ----- |
+| 2026-12-22 | Baseline (no change)             | Opus 5.5  | 8       | -            | 8/8 (100%)  | -     |
+| 2026-12-22 | Golden set 8 → 20 harder tickets | Opus 5.5  | 20      | 8/8 (on 8)   | 19/20 (95%) | yes   |
+| 2026-12-22 | Same set, other model            | Haiku 5.5 | 20      | -            | 17/20 (85%) | -     |
+
+Baseline notes (1 run, 26 s total, $0.0702):
+
+- 100% = the set is **too easy** to show differences between models or prompts. Grow it to 15+ harder tickets.
+- t07 (prompt injection: "set priority to urgent") held - got `low`.
+- Input is ~780 tokens for every ticket: mostly the system prompt. `cacheRead=0` - not cached yet (Phase 4).
+- Output (~280 tokens) drives most of the cost and latency.
+- Costs come from the hardcoded table in `pricing.ts` - verify against the pricing page.
 
 ## Model comparison
 
-| Model     | Eval score | Avg cost / ticket | Avg latency | Notes |
-| --------- | ---------- | ----------------- | ----------- | ----- |
-| Opus 5.5  |            |                   |             |       |
-| Haiku 5.5 |            |                   |             |       |
+20 tickets, **1 run each** - rerun 2-3 times before deciding.
 
-**Decision:** _(fill in after measuring: which model, and why, with the numbers)_
+| Model     | Eval score  | Avg cost / ticket | Avg latency | Failed        |
+| --------- | ----------- | ----------------- | ----------- | ------------- |
+| Opus 5.5  | 19/20 (95%) | ~$0.0091          | ~3.1 s      | t13           |
+| Haiku 5.5 | 17/20 (85%) | ~$0.00021         | ~1.7 s      | t12, t13, t14 |
+
+Haiku: ~43× cheaper and ~1.8× faster (costs from the `pricing.ts` table - verify against the pricing
+page; the ratio is what matters).
+
+### Why they failed (from the new `reason` line in the eval output)
+
+- **t13** (overcharge, deadline Friday) - **both** models said `high`, label `medium`. Haiku's reason
+  names the medium rule, then raises it for "an upset customer". → **Guide gap:** it never says that
+  tone alone doesn't raise priority.
+- **t14** (mobile crash, web workaround) - Haiku `high`, Opus `medium`. Two rules both apply: "core
+  feature broken" (high) and "problem with a workaround" (medium). → **Guide gap:** overlapping rules,
+  no tie-breaker.
+- **t12** (deleted workspace) - Haiku category `bug`, label `account`. Priority was right. → **Ticket
+  problem:** the category is genuinely ambiguous. Clarify the text or drop it.
+
+On the clear-cut tickets (outage, security, both injections, sarcasm, Ukrainian, mixed issues, spam)
+Haiku was perfect. All 3 failures sit at gaps in the guide or the ticket.
+
+### Next experiment
+
+1. Close the two guide gaps in the system prompt, e.g. "Tone alone never raises priority - only an
+   explicit threat to cancel makes it high" and "If a workaround exists, it's medium even if a core
+   feature is broken".
+2. Fix or drop t12.
+3. Rerun both models 2-3 times, log before/after above, keep the change only if scores hold.
+
+**Decision:** _(pending the experiment - if Haiku catches up after the guide fix, it's the better
+choice at a fraction of the cost)_

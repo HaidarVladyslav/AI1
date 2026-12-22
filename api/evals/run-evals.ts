@@ -69,6 +69,8 @@ for (const c of cases) {
     console.log(`PASS ${c.id}`);
   } else {
     console.log(`FAIL ${c.id}: ${problems.join('; ')}`);
+    // Why the model chose this - tells you whether the model, the label or the guide is wrong.
+    if (result) console.log(`     reason: ${result.priorityReason}`);
     failures.push(c.id);
   }
 }
