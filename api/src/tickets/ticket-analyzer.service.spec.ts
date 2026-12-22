@@ -61,6 +61,56 @@ describe('TicketAnalyzerService', () => {
     expect(llm.recordUsage).not.toHaveBeenCalled();
   });
 
+  it('reports schema_enforcement_failed when the SDK cannot parse the output', async () => {
+    async function* fakeEvents() {
+      yield { type: 'message_delta', delta: { stop_reason: 'schema_enforcement_failed' } };
+      throw new Anthropic.AnthropicError('Failed to parse structured output');
+    }
+    const { service, llm, fakeStream } = makeService(fakeEvents);
+
+    // ── ACT: run the code under test ──────────────────────────────
+    const received = await collect(service.analyze('Users cannot log in since this morning'));
+
+    // ── ASSERT: check what came out ────────────────────────────────
+    expect(received).toEqual([
+      { type: 'error', message: 'The model returned an invalid format. Please try again.' },
+    ]);
+    expect(fakeStream.finalMessage).not.toHaveBeenCalled(); // the loop threw before reaching it
+    expect(llm.recordUsage).not.toHaveBeenCalled();
+  });
+
+  it('discards output flagged schema_enforcement_failed even if it parses', async () => {
+    async function* fakeEvents() {
+      yield { type: 'message_delta', delta: { stop_reason: 'schema_enforcement_failed' } };
+    }
+
+    const analysis = {
+      summary: 'Users cannot log in',
+      category: 'bug',
+      priority: 'urgent',
+      priorityReason: 'All users blocked',
+      sentiment: 'negative',
+      suggestedActions: ['Check auth service'],
+    };
+
+    const finalMessage = vi.fn().mockResolvedValue({
+      stop_reason: 'schema_enforcement_failed',
+      model: 'test-model',
+      usage: { input_tokens: 100, output_tokens: 50 },
+      parsed_output: analysis,
+    });
+
+    const { service } = makeService(fakeEvents, finalMessage);
+
+    // ── ACT: run the code under test ──────────────────────────────
+    const received = await collect(service.analyze('Users cannot log in since this morning'));
+
+    // ── ASSERT: check what came out ────────────────────────────────
+    expect(received).toEqual([
+      { type: 'error', message: 'The model returned an invalid format. Please try again.' },
+    ]);
+  });
+
   it('returns the analysis when the model finishes normally', async () => {
     // A valid TicketAnalysis, so the Zod check in the service passes.
     const analysis = {

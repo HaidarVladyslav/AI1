@@ -84,6 +84,13 @@ export class TicketAnalyzerService {
         };
         return;
       }
+      if (message.stop_reason === 'schema_enforcement_failed') {
+        yield {
+          type: 'error',
+          message: 'The model returned an invalid format. Please try again.',
+        };
+        return;
+      }
       // parsed_output is already validated against the Zod schema; null means it didn't match.
       const parsed = TicketAnalysis.safeParse(message.parsed_output);
       if (!parsed.success) {
@@ -105,6 +112,11 @@ export class TicketAnalyzerService {
         };
       } else if (stopReason === 'refusal') {
         yield { type: 'error', message: 'The model declined to analyze this ticket.' };
+      } else if (stopReason === 'schema_enforcement_failed') {
+        yield {
+          type: 'error',
+          message: 'The model returned an invalid format. Please try again.',
+        };
       } else if (err instanceof Anthropic.RateLimitError) {
         yield {
           type: 'error',

@@ -1,0 +1,86 @@
+# Learning log: Support Copilot
+
+What I tried, what broke, what I learned, and the numbers. Newest entries on top.
+
+---
+
+## 2026-12-22: First bug, first tests
+
+### What I did
+
+- Ran the skeleton, read `ticket-analyzer.service.ts` line by line.
+- Set up git, ESLint (replaced oxlint), Prettier, a pre-commit hook (husky + lint-staged) and CI.
+- Broke things on purpose: set `max_tokens: 100` to see what happens when the answer gets cut off.
+- Found and fixed a bug, then wrote 5 unit tests for the service.
+
+### The bug: "Unexpected server error" instead of "cut off"
+
+**Symptom:** with a low `max_tokens`, the UI showed "Unexpected server error", even though the
+service has an explicit `if (message.stop_reason === 'max_tokens')` check.
+
+**Cause:** I use structured output (`betaZodOutputFormat`), so the SDK parses the JSON itself at
+the `message_stop` event, inside the `for await` loop. A cut-off reply is invalid JSON, so the SDK
+throws `AnthropicError` **before** my `stop_reason` check after the loop is reached. In `catch`, it
+wasn't a rate-limit, auth or API error, so it was rethrown and the controller turned it into a
+generic error.
+
+**Fix:** record `stop_reason` from the `message_delta` event, which arrives _before_
+`message_stop`, and use it in `catch`. Also handle `refusal` the same way, and map any other
+`AnthropicError` to "does not match the schema".
+
+**Lesson:** each layer can fail before the next one runs. The code _looked_ right. Only breaking
+it on purpose showed the problem.
+
+### Unit tests with a fake stream
+
+- Faked only what the service uses: `client.beta.messages.stream()`, a `for await`-able object, and
+  `finalMessage()`. Used an async generator + `Object.assign` + `vi.fn()`.
+- Two event formats: the fake must send **Anthropic's** format (`content_block_delta`), while the
+  service sends out **ours** (`{ type: 'delta' }`). Mixing them made a test silently check nothing.
+- A generator can be played only once, so I use one `analyze()` call per test.
+- If the code throws, `const x = await ...` crashes the test. Use `await expect(...).rejects.toThrow()`.
+- Cancel: the SDK throws `APIUserAbortError`, which is a subclass of `APIError`. Without the
+  `signal.aborted` check, a cancel would show "LLM provider error" to the user.
+
+**Mutation check:** I removed each branch in the service one at a time and ran the tests.
+6 breaks, 6 caught, each by exactly the test written for it.
+
+### Numbers
+
+| What                                   | Value                                                        |
+| -------------------------------------- | ------------------------------------------------------------ |
+| Real call, Opus 5.5, sample 503 ticket | 581 input tokens, 378 output tokens, `stop_reason: end_turn` |
+| `max_tokens: 60`                       | 12 text pieces streamed, then "cut off (max_tokens)"         |
+| Unit tests                             | 5 tests, ~10 ms total, no API cost                           |
+
+### Open questions
+
+- [x] `schema_enforcement_failed`: can it happen with my setup? Should I handle it explicitly?
+  - Yes: the API sets it when it couldn't enforce my output schema. The docs say to discard the
+    response (and not run its tool calls - important for Week 2).
+  - Before: if parsing failed, the generic `AnthropicError` branch caught it _by accident_. If the
+    output still parsed, the service would have sent it as a `result` - a real bug.
+  - Fix: explicit checks in `catch` and after the loop, plus a test for each. Mutation-checked.
+  - Side lesson: `z.object()` silently **drops** unknown keys instead of rejecting them. Use
+    `z.strictObject()` to reject them.
+- [ ] What's the cost per ticket in dollars? (Check the `cost=` line in the API logs.)
+
+---
+
+## Eval log
+
+Run `npm run eval` before **and** after every prompt or model change. Keep the change only if the
+score holds.
+
+| Date | Change | Model | Tickets | Score before | Score after | Kept? |
+| ---- | ------ | ----- | ------- | ------------ | ----------- | ----- |
+|      |        |       |         |              |             |       |
+
+## Model comparison
+
+| Model     | Eval score | Avg cost / ticket | Avg latency | Notes |
+| --------- | ---------- | ----------------- | ----------- | ----- |
+| Opus 5.5  |            |                   |             |       |
+| Haiku 5.5 |            |                   |             |       |
+
+**Decision:** _(fill in after measuring: which model, and why, with the numbers)_
