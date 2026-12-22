@@ -1,0 +1,74 @@
+<main>
+  <header>
+    <h1>Support Copilot</h1>
+    <p class="muted">Phase 1: streaming, structured output, human approval</p>
+  </header>
+
+  <section class="panel">
+    <label for="ticket">Ticket text</label>
+    <textarea id="ticket" rows="6" [ngModel]="ticketText()" (ngModelChange)="ticketText.set($event)"></textarea>
+    <div class="actions">
+      <button (click)="analyze()" [disabled]="!canAnalyze()">Analyze</button>
+      @if (status() === 'streaming') {
+        <button class="secondary" (click)="cancel()">Cancel</button>
+        <span class="muted">Streaming…</span>
+      }
+    </div>
+  </section>
+
+  @if (error()) {
+    <section class="panel error">{{ error() }}</section>
+  }
+
+  @if (rawJson()) {
+    <section class="panel">
+      <h2>Raw stream</h2>
+      <pre>{{ rawJson() }}</pre>
+    </section>
+  }
+
+  @if (analysis(); as a) {
+    <section class="panel">
+      <h2>Analysis</h2>
+      <div class="badges">
+        <span class="badge" [attr.data-priority]="a.priority">{{ a.priority }}</span>
+        <span class="badge">{{ a.category }}</span>
+        <span class="badge">{{ a.sentiment }}</span>
+      </div>
+      <p>{{ a.summary }}</p>
+      <p class="muted">{{ a.priorityReason }}</p>
+      <ul>
+        @for (step of a.suggestedActions; track $index) {
+          <li>{{ step }}</li>
+        }
+      </ul>
+      @if (usage(); as u) {
+        <p class="muted small">
+          {{ u.model }} · {{ u.inputTokens }} in / {{ u.outputTokens }} out · {{ u.latencyMs }} ms ·
+          {{ u.costUsd === null ? 'cost n/a' : '$' + u.costUsd.toFixed(5) }}
+        </p>
+      }
+      <div class="actions">
+        @if (isSaved()) {
+          <span>Saved ✓</span>
+        } @else {
+          <button (click)="confirmSave()">Confirm &amp; save ticket</button>
+        }
+      </div>
+    </section>
+  }
+
+  @if (saved().length) {
+    <section class="panel">
+      <h2>Saved tickets</h2>
+      <ul class="saved">
+        @for (t of saved(); track t.id) {
+          <li>
+            <span class="badge" [attr.data-priority]="t.analysis.priority">{{ t.analysis.priority }}</span>
+            {{ t.analysis.summary }}
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</main>
