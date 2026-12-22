@@ -30,6 +30,8 @@ export default defineConfig([
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/unbound-method': 'off',
+      // Fake async generators/streams often have nothing to await.
+      '@typescript-eslint/require-await': 'off',
     },
   },
   // Last: turns off every ESLint rule that would fight with Prettier over formatting.
