@@ -16,7 +16,7 @@ export class LlmService {
   readonly model: string;
 
   constructor(config: ConfigService) {
-    this.model = config.get<string>('ANTHROPIC_MODEL') ?? 'claude-opus-5-5';
+    this.model = config.get<string>('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5';
   }
 
   /** Log and return tokens, latency and cost for one call. Phase 4: send this to Langfuse. */

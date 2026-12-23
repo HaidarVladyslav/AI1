@@ -11,8 +11,10 @@ export const Category = z.enum(['billing', 'bug', 'account', 'feature_request', 
 export const TicketAnalysis = z.object({
   summary: z.string().describe('One or two sentences, neutral tone, no customer PII'),
   category: Category,
+  // Reason BEFORE priority: the model writes fields in schema order, so this makes it reason first
+  // and then answer, instead of picking a priority and justifying it afterwards (see NOTES.md, round 2).
+  priorityReason: z.string().describe('Why this priority, citing the ticket and the guide rule'),
   priority: Priority,
-  priorityReason: z.string().describe('Why this priority, citing the ticket'),
   sentiment: z.enum(['positive', 'neutral', 'negative', 'angry']),
   suggestedActions: z.array(z.string()).describe('Concrete next steps for the support agent'),
 });

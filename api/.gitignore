@@ -1,1 +1,4 @@
 .env
+
+# Raw eval run output - scores are logged in NOTES.md
+evals/runs/

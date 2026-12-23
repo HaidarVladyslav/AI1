@@ -131,11 +131,19 @@ it on purpose showed the problem.
 Run `npm run eval` before **and** after every prompt or model change. Keep the change only if the
 score holds.
 
-| Date       | Change                           | Model     | Tickets | Score before | Score after | Kept? |
-| ---------- | -------------------------------- | --------- | ------- | ------------ | ----------- | ----- |
-| 2026-12-22 | Baseline (no change)             | Opus 5.5  | 8       | -            | 8/8 (100%)  | -     |
-| 2026-12-22 | Golden set 8 → 20 harder tickets | Opus 5.5  | 20      | 8/8 (on 8)   | 19/20 (95%) | yes   |
-| 2026-12-22 | Same set, other model            | Haiku 5.5 | 20      | -            | 17/20 (85%) | -     |
+| Date       | Change                                                                      | Model     | Tickets | Score before | Score after | Kept?              |
+| ---------- | --------------------------------------------------------------------------- | --------- | ------- | ------------ | ----------- | ------------------ |
+| 2026-12-22 | Baseline (no change)                                                        | Opus 5.5  | 8       | -            | 8/8 (100%)  | -                  |
+| 2026-12-22 | Golden set 8 → 20 harder tickets                                            | Opus 5.5  | 20      | 8/8 (on 8)   | 19/20 (95%) | yes                |
+| 2026-12-22 | Same set, other model                                                       | Haiku 5.5 | 20      | -            | 17/20 (85%) | -                  |
+| 2026-12-23 | Guide: tone + workaround rules (t12 reworded in both)                       | Opus 5.5  | 20      | 17, 18, 18   | 18, 18, 19  | no - round 2       |
+| 2026-12-23 | Guide: tone + workaround rules (t12 reworded in both)                       | Haiku 5.5 | 20      | 17, 17, 17   | 18, 17, 18  | no - round 2       |
+| 2026-12-23 | Round 2: narrower workaround, charge = medium, t12 → high                   | Opus 5.5  | 20      | 18, 18, 19   | 18, 18, 19  | no - round 3       |
+| 2026-12-23 | Round 2: narrower workaround, charge = medium, t12 → high                   | Haiku 5.5 | 20      | 18, 17, 18   | 19, 19, 19  | no - round 3       |
+| 2026-12-23 | Round 3: reason before priority, payment blocked = high, platform data loss | Opus 5.5  | 20      | 18, 18, 19   | 19, 19, 19  | yes                |
+| 2026-12-23 | Round 3: reason before priority, payment blocked = high, platform data loss | Haiku 5.5 | 20      | 19, 19, 19   | 20, 19, 19  | yes                |
+| 2026-12-23 | Round 4: high += "data the customer deleted by mistake" (t12)               | Haiku 5.5 | 20      | 20, 19, 19   | 19, 19, 19  | yes, but t18 broke |
+| 2026-12-23 | Round 5: define "core feature"; default model → Haiku                       | Haiku 5.5 | 20      | 19, 19, 19   | 19, 20, 19  | yes                |
 
 Baseline notes (1 run, 26 s total, $0.0702):
 
@@ -173,11 +181,150 @@ Haiku was perfect. All 3 failures sit at gaps in the guide or the ticket.
 
 ### Next experiment
 
-1. Close the two guide gaps in the system prompt, e.g. "Tone alone never raises priority - only an
-   explicit threat to cancel makes it high" and "If a workaround exists, it's medium even if a core
-   feature is broken".
-2. Fix or drop t12.
-3. Rerun both models 2-3 times, log before/after above, keep the change only if scores hold.
+1. [x] Close the two guide gaps in the system prompt, e.g. "Tone alone never raises priority - only an
+       explicit threat to cancel makes it high" and "If a workaround exists, it's medium even if a core
+       feature is broken".
+2. [x] Fix or drop t12.
+3. [x] Rerun both models 2-3 times, log before/after above, keep the change only if scores hold.
 
-**Decision:** _(pending the experiment - if Haiku catches up after the guide fix, it's the better
-choice at a fraction of the cost)_
+### Round 1 results (2026-12-23, 3 runs per model per side, ~$1.15 total)
+
+Setup: t12 reworded first ("I'm the admin... deleted it myself by mistake", label `account`), so
+before and after use the same 20 tickets. Before = old prompt, after = with the two "When rules
+overlap" rules. Full output in `api/evals/runs/before-*.txt` / `after-*.txt`. Model chosen per run with
+`ANTHROPIC_MODEL=... npx tsx evals/run-evals.ts` (no `.env` needed).
+
+| Ticket | Before                 | After                          | What happened                         |
+| ------ | ---------------------- | ------------------------------ | ------------------------------------- |
+| t13    | both fail 3/3          | Opus 0/3 fail, Haiku 1/3 fail  | Tone rule works                       |
+| t14    | Haiku fails 3/3        | passes 3/3                     | Workaround rule works                 |
+| t18    | passes                 | **Haiku fails 3/3** (`medium`) | New regression: rule too broad        |
+| t02    | passes                 | **Opus fails 2/3** (`low`)     | New regression: guide vs label clash  |
+| t12    | both fail 3/3 (`high`) | both fail 3/3 (`high`)         | Label question, not a prompt question |
+| t05    | Opus fails 1/3         | passes                         | Probably noise                        |
+
+- **t18:** Haiku: "the customer can still log back in, so a workaround exists ... capped at medium".
+  Putting up with a bug was counted as a workaround.
+- **t02** ("no rush" double charge): Opus: "no deadline, so it does not meet the medium criterion".
+  By the letter of the guide, Opus is right. The stricter prompt made it read the guide literally.
+- **t12:** the rewrite fixed the category, but both models now say `high`: "user error, one account,
+  not a platform incident". That's a reasonable triage call.
+
+**Lesson:** the score went up by ~1 ticket but hid a trade - 2 fixes, 2 new breaks. Always compare
+_which_ tickets fail, not just the count. A rule written for one ticket can catch others.
+
+### Round 2 changes (to measure next)
+
+1. Workaround rule narrowed: "A workaround is another way to do the same task (e.g. web instead of
+   mobile). Retrying, logging in again or putting up with the problem is not a workaround." (t18)
+2. Guide medium line: added "a wrong or duplicate charge" - the customer is owed money. (t02)
+3. t12 label `urgent` → `high` - agree with the models; a one-ticket guide rule would be overfitting.
+
+Before for round 2 = round 1 "after". Run 3× per model, compare per ticket.
+
+### Round 2 results (2026-12-23, 3 runs per model, ~$0.58, output in `api/evals/runs/round2-*.txt`)
+
+Totals over 3 runs: **Haiku 57/60**, Opus 55/60. Haiku is ahead for the first time, at ~1/42 of the cost.
+
+| Ticket | Round 1 after          | Round 2                         | What happened                          |
+| ------ | ---------------------- | ------------------------------- | -------------------------------------- |
+| t02    | Opus fails 2/3         | passes 3/3                      | "Wrong or duplicate charge" fixed it   |
+| t13    | Haiku fails 1/3        | passes 3/3                      | Tone rule now holds                    |
+| t18    | Haiku fails 3/3        | **Haiku still fails 3/3**       | Reason and answer disagree (see below) |
+| t08    | passes                 | **Opus fails 3/3** (`medium`)   | New regression: guide gap              |
+| t12    | both fail 3/3 (`high`) | Opus `urgent` 2/3, Haiku passes | Label flipped, Opus flipped back       |
+
+- **t18 - the reason comes after the answer.** Haiku's reason now says "retrying the login is not a
+  workaround" and even "which is high under the guide" - and still outputs `medium`. Cause: in
+  `TicketAnalysis` (`ticket.schemas.ts`), `priority` comes **before** `priorityReason`. The model
+  writes fields in schema order, so it commits to the priority first and then writes a reason for it.
+  The reason is an explanation after the fact, not the reasoning that picked the answer.
+- **t08** (card payment fails, trial ends tomorrow): Opus: "single customer, not many users, so not
+  urgent; billing issue with a deadline, fits medium". **Guide gap:** payment blocked for _one_
+  customer is in no rule - `urgent` says "many users", and nothing below mentions it.
+- **t12:** in round 1 both models said `high` (3/3); now Opus says `urgent` 2/3, citing "the guide
+  counts data loss as urgent". The ticket sits right on a line in the guide, so the answer changes
+  between runs. Changing the label to match the model doesn't fix that.
+
+**Lessons:**
+
+- A label changed to match the model's answer isn't a stable fix if the guide still says the opposite.
+- Schema field order is part of the prompt. Reason-before-answer = reasoning; answer-before-reason =
+  justification.
+
+### Round 3 changes
+
+1. Move `priorityReason` before `priority` in the schema. (t18 - and probably good everywhere)
+2. Guide `high`: add "payment blocked for this customer". (t08)
+3. t12: make the guide say it either way, e.g. `urgent: ... data loss caused by the platform`, or
+   accept it as a borderline ticket and drop it.
+
+### Round 3 results (2026-12-23, 3 runs per model, ~$0.60, output in `api/evals/runs/round3-*.txt`)
+
+Totals over 3 runs: **Haiku 58/60**, **Opus 57/60**. Only one ticket fails anywhere: t12.
+
+| Ticket | Round 2           | Round 3                    | What happened                             |
+| ------ | ----------------- | -------------------------- | ----------------------------------------- |
+| t18    | Haiku fails 3/3   | passes 3/3                 | Reason-first fixed it                     |
+| t08    | Opus fails 3/3    | passes 3/3                 | "Payment blocked for this customer" works |
+| t12    | Opus `urgent` 2/3 | `medium` 5/6 (both models) | Guide has no rule for it                  |
+
+- **t12:** every reason now says the same thing: "caused by the user, not the platform, so not
+  urgent; no core feature broken, no payment blocked, no threat to cancel, so not high; a deadline,
+  so medium". The answer is now **consistent** - it just isn't the label. Across rounds t12 went
+  `urgent` → `high` → `medium`, following each change to the guide. The guide covers platform-caused
+  data loss, but says nothing about data the customer deleted themselves.
+- Reason-first also made the reasons more useful: they now walk through the guide rule by rule.
+
+**Lessons:**
+
+- Reason before answer fixed a failure that two rounds of prompt wording didn't.
+- When a model gives the same answer with the same reasoning every time, the label or the guide is
+  usually what's missing, not the model.
+
+### Round 4 (2026-12-23, Haiku only, 3 runs, ~$0.015, output in `api/evals/runs/round4-*.txt`)
+
+Change: `high` now includes "data the customer deleted by mistake and needs restored" - I decided t12
+should be `high` (the label already was).
+
+Haiku: **19, 19, 19**. t12 now passes 3/3. But **t18 is back** (`medium` 3/3): "an authentication
+annoyance rather than a broken core feature". Adding a specific item to the `high` line seems to have
+made "core feature" read narrower - forced logouts no longer count.
+
+**Lesson:** the guide is one connected text, not independent rules. Editing one line moved a ticket
+that line never mentioned. Opus was not rerun this round.
+
+**Next:** say what "core feature" means (e.g. "logging in and staying logged in, uploads, saving
+work"), then rerun 3× and check t18 and t12 together.
+
+### Round 5 (2026-12-23, Haiku only, 3 runs, ~$0.015, output in `api/evals/runs/round5-*.txt`)
+
+Changes: the guide now defines a core feature ("logging in and staying logged in, uploading files,
+saving work, syncing data ... broken even if the customer can keep going with effort"). Default model
+in `llm.service.ts` → `claude-haiku-5-5`.
+
+Haiku: **19, 20, 19**. t18 and t12 pass 3/3. New: **t01** and **t09** each failed **once** (`high`
+instead of `urgent`): "core feature broken for this customer = high; not urgent because it's limited
+to one customer". The definition pulled single-company outages toward `high`.
+
+**Where this leaves the prompt:** each round fixes the ticket I aimed at and moves another one, now
+only in 1 of 3 runs. I'm tuning the guide to these 20 tickets - more rounds risk overfitting. Next
+step is new tickets, not more wording (see "What's next" below).
+
+**Decision (2026-12-23): switch to Haiku 5.5.**
+
+- It beat Opus once the guide was clear enough: round 1 53 vs 55/60, round 2 57 vs 55/60, round 3
+  58 vs 57/60.
+- ~42× cheaper per run ($0.0048 vs ~$0.19 for 20 tickets) and ~1.8× faster.
+- Its remaining failure (t18) sits where the guide is unclear ("core feature"). Opus copes with that
+  gap better, but each round showed a clearer guide fixes such tickets for Haiku too.
+- Keep Opus as the comparison: rerun both after any big prompt change, to check Haiku still keeps up.
+
+### What's next
+
+1. Commit this state (prompt, schema, golden set, default model, notes).
+2. Write 5-10 **new** tickets the prompt has never seen - especially around the rules I added
+   (one-company outage, payment blocked, deleted data, workaround vs no workaround). If Haiku scores
+   about the same on them, the rules generalise. If not, I overfit to the 20.
+3. Possible guide fix for t01/t09: say whether "outage" means one whole company or many customers.
+   Only after step 2, so I can see if it matters on new tickets too.
