@@ -63,9 +63,9 @@ Default model is `claude-haiku-5-5`. On the first 20 golden tickets it matched o
 - [x] Exercise: render the analysis progressively from partial JSON (`app.ts`)
 - [x] Add 7+ cases to `evals/golden.jsonl` (aim for 15); record the score per model (28 cases)
 - [x] Try a prompt change, re-run evals, keep or revert it based on the score (6 rounds, `NOTES.md`)
-- [ ] Exercise: `save_ticket` tool with a manual loop and approval (`save-ticket.tool.ts`)
-- [ ] Same with `client.beta.messages.toolRunner` + `betaZodTool`; write down the differences
-- [ ] Set up Langfuse (cloud free tier is easiest; self-hosting needs its own compose stack) and send traces
+- [x] Exercise: `save_ticket` tool with a manual loop and approval (`save-ticket.tool.ts`)
+- [x] Same with `client.beta.messages.toolRunner` + `betaZodTool`; write down the differences
+- [x] Set up Langfuse (cloud free tier is easiest; self-hosting needs its own compose stack) and send traces
 - [ ] Done when: streaming + cancel work, bad output never reaches the UI, tool runs only after approval, evals print a score, every call logs cost
 
 ### Weeks 3-5 - Production RAG

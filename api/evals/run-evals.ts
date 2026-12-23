@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import { LlmService } from '../src/llm/llm.service.js';
+import { LangfuseService } from '../src/observability/langfuse.service.js';
 import { TicketAnalyzerService } from '../src/tickets/ticket-analyzer.service.js';
 import type { TicketAnalysis } from '../src/tickets/ticket.schemas.js';
 
@@ -37,7 +38,8 @@ const cases: GoldenCase[] = readFileSync(join(import.meta.dirname, 'golden.jsonl
   .map((line) => JSON.parse(line) as GoldenCase);
 
 // Built by hand (no Nest container) so the script runs with plain tsx.
-const analyzer = new TicketAnalyzerService(new LlmService(new ConfigService()));
+const config = new ConfigService();
+const analyzer = new TicketAnalyzerService(new LlmService(config, new LangfuseService(config)));
 
 let passed = 0;
 let totalCost = 0;

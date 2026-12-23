@@ -4,6 +4,116 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-23 (later): Langfuse traces, and a silent SDK failure
+
+### What happened
+
+- Added Langfuse with the `langfuse` v3 SDK, put the keys in `api/.env`, and saw "tracing on". Then
+  the query returned nothing.
+- The cause: Langfuse Cloud removed the v3 ingestion API on 2026-11-16. The old SDK was sending to it,
+  got HTTP 410, and swallowed the error. The app ran normally and no traces were saved.
+- Lesson: a tracing SDK that fails quietly looks the same as one that works. Check the data at the
+  other end, not the app's logs.
+- Fix: moved to the current SDK (`@langfuse/tracing` + `@langfuse/otel`, OpenTelemetry-based) and
+  removed `langfuse`. Public API and the recording code stayed the same.
+
+### Second problem: every call counted twice
+
+- Once a tracer is registered, the Anthropic SDK emits its own span for each call. That gave two
+  generations per call: ours (`tickets.saveProposal`) and `anthropic.messages.create`.
+- Fix: `new Anthropic({ openTelemetry: false })`. Now one record per call, and it has our route name.
+
+### Verified
+
+- Live: a tool-call proposal reached Langfuse as one generation with model usage. Query via
+  `GET /api/public/v2/observations`.
+- Data takes about a minute to show up. A query right after the request returns nothing.
+- Traces contain token counts and timing only, no ticket text.
+
+### Also noticed
+
+- The dev server on port 3000 was started before the keys were set, so it runs without tracing.
+  Restart it to pick up the change.
+- The secret key was pasted into this chat. Regenerate it in Langfuse.
+
+---
+
+## 2026-12-23: save_ticket by hand vs with toolRunner
+
+### What I built
+
+- **Manual loop** (`tool-calls.service.ts`, routes `tool-calls`): `messages.stream` with `tools`, check
+  `stop_reason === 'tool_use'`, validate `block.input` with Zod, store the pending call, and on
+  approve/reject send the `tool_result` myself with `messages.create`.
+- **toolRunner** (`tool-runner-calls.service.ts`, routes `tool-runner-calls`): the same flow with
+  `client.beta.messages.toolRunner` and a `betaZodTool`.
+- Both share the pending store and `saveApproved()`, so the only difference is the loop.
+- Endpoints per version: propose, approve (404 on a second approve), reject (the `tool_result` says the
+  save was declined and nothing was saved; no `is_error` flag, see below). Nothing is saved on reject.
+
+### Differences
+
+| Question                  | Manual                                                     | toolRunner                                                                                               |
+| ------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Who runs the loop         | My code: stream, `stop_reason`, find the block             | The SDK; I just `for await` over it                                                                      |
+| How the tool is gated     | The tool never runs, because I never send a result for it  | The runner **does** run tools by default, so I stop the loop with `break` before it runs                 |
+| Input validation          | `SaveTicketInput.safeParse` on `block.input`               | `betaZodTool` validates args before `run()`; I still validate on propose, since `run()` never runs there |
+| Safety if the gate breaks | Nothing runs, so nothing can leak                          | `run()` is a guard that throws "needs approval", so a removed `break` fails safely                       |
+| Follow-up turn            | `messages.create` once                                     | `runUntilDone()` with `max_iterations: 2`, which caps any extra tool calls                               |
+| Types                     | Stable `MessageParam` throughout                           | Returns beta blocks; I cast the assistant content to store it in the shared pending store                |
+| Lines (loop + plumbing)   | About 40 lines of stream handling and `stop_reason` checks | About 15 lines, with the SDK doing the plumbing                                                          |
+
+**Lesson:** the runner is shorter, but the safety of the approval gate moves from "we never run it" to
+"we break before it runs and the guard throws if we ever don't". Keep the `break` covered by a test.
+
+### Live check (`claude-haiku-5-5`, built API on port 3100)
+
+- **Propose:** an urgent login-outage ticket returned a `tool_proposal`. `GET /api/tickets` was empty
+  before approve. The logs show exactly one model call during propose (the `tool_use` turn), so the
+  loop did stop before the tool.
+- **Approve:** the ticket was saved as urgent. The reply ("I saved the ticket as urgent…") came back
+  from the follow-up call. A second approve of the same id returned 404.
+- **Reject:** a feature request was declined. Nothing was saved, and the model replied that it didn't
+  save the ticket.
+- **Calls:** 5 Haiku calls in total: 3 propose (one per ticket) and 2 follow-up (one approve, one reject).
+
+**What the live check showed that the unit tests didn't:**
+
+- The summary field copied the suggested actions into the saved summary ("…Suggested action: check
+  auth logs. Customer is angry."). The save prompt needs to ask for a short, neutral summary.
+- On reject, the model said the save was "declined when I tried to submit it". It read `User declined`
+  as a failed save. The reply is usable, but the wording of the tool result could be clearer. (Fixed
+  since; see "Changes after the first live check" below.)
+
+### Changes after the first live check
+
+- **Save prompt:** one shared `SAVE_TICKET_SYSTEM_PROMPT` for both versions. It asks for exactly one
+  neutral sentence stating the problem, with no actions, sentiment or repeated analysis. The `summary`
+  field in the tool schema has the same instruction. Re-check on the same ticket, both versions: both
+  summaries are now one sentence. That is one ticket on one run.
+- **Reject wording:** the result text is now a shared `REJECT_RESULT_TEXT`: the support agent declined
+  this save, nothing was saved, do not call `save_ticket` again. It replaces "User declined", which the
+  model had read as a failed save.
+- **No `is_error` on reject:** the exercise (step 4) says to send `is_error: true`. I removed it on
+  purpose, because the flag still marks the result as a failure even with better wording. This is a
+  deviation from the exercise.
+- **Live reject check (after the change):** both versions reply that the support agent declined the
+  save and that nothing was saved. Neither describes it as a failure. One ticket per version, so it's
+  a small sample. Unit tests pass (22).
+
+### Open questions
+
+- [x] Tighten the save prompt so the summary is one neutral sentence. Done for one ticket; check more
+      tickets before trusting it.
+- [x] Change the reject `tool_result` text so the model doesn't read it as a save failure. Text changed
+      and `is_error` removed; the live check is done (see the item below).
+- [x] Run the live reject check on both versions and confirm the model no longer calls it a failure.
+      Done (one ticket each, Haiku): both replies say the support agent declined the save, nothing was
+      saved, and neither calls it a failed save. Zero tickets saved. Earlier wording read as a failure.
+- [ ] Try the same live check with `claude-opus-5-5` and compare the summaries.
+
+---
+
 ## 2026-12-22 (later): Partial-JSON parser and a live-filling card
 
 ### What I did
