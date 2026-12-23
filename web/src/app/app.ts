@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ProposedSave, SavedTicket, TicketAnalysis, TicketApi, UsageReport } from './ticket-api';
 import { parsePartialJson } from './partial-json';
+import { HelpChat } from './help-chat';
 
 const SAMPLE =
   "Hi, since this morning none of our 40 users can log in - we get 'Error 503'. " +
@@ -26,7 +27,7 @@ interface Decision {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule],
+  imports: [FormsModule, HelpChat],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

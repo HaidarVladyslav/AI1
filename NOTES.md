@@ -4,6 +4,40 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-23 (Week 3): the answer endpoint, its eval, and a help-center chat
+
+### What I built
+
+- `POST /api/answers` (`api/src/answers/`): retrieves the top 4 sections with naive RAG, then streams a Claude answer that cites them as `[id]`. A citation to a section that wasn't retrieved is dropped, so the UI never links to a source that isn't there.
+- The corpus and embedding code moved from `evals/retrieval/` into `api/src/rag/`, so the app and the retrieval eval read the same files. The retrieval numbers didn't change.
+- Angular: a round help button in the bottom-right corner opens a chat. Answers stream in, and each one has a list of the sections it used, cited ones first. Each question is sent on its own, because the endpoint is single-turn.
+
+### Answer eval (`npm run eval:answers`, 20 cases)
+
+Each case checks three things: the right section was retrieved, the answer cites it, and the answer states the key fact. Five cases are off-topic or unsupported questions, which should get an honest "I don't know" with no citations.
+
+- **First version of the prompt:** refusals were unstable. Across three runs they scored 3, 1, and 3 of 4. The model sometimes said "I don't know" and then cited an unrelated section, like the mobile-startup section for a Linux-app question.
+- **The fix:** one sentence in the system prompt. Cite only sections that directly support a claim, and cite nothing when declining. Refusals went to 4 of 4 in three runs.
+- **A grader change, disclosed:** one correct refusal ("I can't answer that from the help center") was scored as a failure because my refusal pattern didn't recognize the wording. I widened the pattern. Scores before and after that change are not directly comparable.
+- **Result now:** 20 of 20 in three runs. But one earlier run under the same prompt missed a refund-policy case, so this is a smoke test, not a precise measurement.
+
+### Decisions
+
+- **No relevance threshold.** The model declines off-topic questions reliably with the new prompt, so there's no evidence a retrieval cutoff would help. I'd revisit this if the eval grows and the refusals start slipping.
+
+### Caveats
+
+- The 40 new retrieval labels were checked by me a second time against the chunk text. Nobody else has reviewed them.
+- Heading prefixes turn "SSO" into "Sso" in the sources. It's cosmetic, and fixing it would change the corpus.
+- The chat window's open state hasn't been checked in a browser. I could only screenshot the closed button.
+
+### Next
+
+- Grow the answer eval, and get the labels reviewed by someone other than me.
+- Check the open chat window in a browser.
+
+---
+
 ## 2026-12-23 (Week 3): retriever decision on 90 questions
 
 ### Decision
