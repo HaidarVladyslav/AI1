@@ -4,6 +4,29 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-23 (close-out): Week 1-2 "Done when" checks
+
+| Check                           | Result            | How                                                                                                                          |
+| ------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Streaming                       | Works             | Live: deltas arrive about every 100 ms, then a `result` line                                                                 |
+| Cancel                          | Works, with a lag | Live: a cancelled request writes no cost record. Its model connection closed about 3 s after the cancel                      |
+| Bad output never reaches the UI | Unit tests only   | The analyzer's refusal, max_tokens and schema paths are tested (mutation-checked, see the 2026-12-22 entry). Not forced live |
+| Tool runs only after approval   | Verified          | Live API: nothing saved before approve. Browser: Approve, Reject and Cancel                                                  |
+| Evals print a score             | 28/28 (100%)      | `npm run eval` on `claude-haiku-5-5`, $0.0076                                                                                |
+| Every call logs cost            | Verified          | Console log and Langfuse (`totalCost` per generation)                                                                        |
+
+### Open from this check
+
+- **Cancel lag:** the upstream call stays open for about 3 s after the disconnect. The likely cause is
+  that the server only notices the disconnect on its next write (not confirmed). The cost is a few
+  output tokens. Likely fix: listen for the response's `close` event in the controller and abort right
+  away. Not done yet.
+- **Bad output live:** I can't make the model produce invalid output on demand. The unit tests are the
+  check for now.
+- The "read every file" item is still unticked. Only you can tick it.
+
+---
+
 ## 2026-12-23 (later): Langfuse traces, and a silent SDK failure
 
 ### What happened
