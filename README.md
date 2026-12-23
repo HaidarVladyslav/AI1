@@ -22,12 +22,14 @@ cd api && npm run start:dev
 # 3. Web  -> http://localhost:4200  (proxies /api to :3000)
 cd web && npm start
 
-# 4. Evals (calls the real API, costs a few cents per run)
+# 4. Evals (calls the real API: ~$0.01 per run on Haiku, ~$0.25 on Opus)
 cd api && npm run eval
 ```
 
-Default model is `claude-opus-5-5`. Set `ANTHROPIC_MODEL=claude-haiku-5-5` in `api/.env` to make
-development about 40x cheaper, and use `npm run eval` to see whether the quality holds up.
+Default model is `claude-haiku-5-5`. On the 28-ticket golden set it matches or beats
+`claude-opus-5-5` at about 1/42 of the cost (see the eval log in `NOTES.md`). To compare, set
+`ANTHROPIC_MODEL=claude-opus-5-5` in `api/.env` (or for one run:
+`ANTHROPIC_MODEL=claude-opus-5-5 npx tsx evals/run-evals.ts`).
 
 ## How a request flows
 
@@ -58,9 +60,9 @@ development about 40x cheaper, and use `npm run eval` to see whether the quality
 ### Weeks 1-2 - LLM foundations
 
 - [ ] Get the scaffold running end to end; read every file in the table above
-- [ ] Exercise: render the analysis progressively from partial JSON (`app.ts`)
-- [ ] Add 7+ cases to `evals/golden.jsonl` (aim for 15); record the score per model
-- [ ] Try a prompt change, re-run evals, keep or revert it based on the score
+- [x] Exercise: render the analysis progressively from partial JSON (`app.ts`)
+- [x] Add 7+ cases to `evals/golden.jsonl` (aim for 15); record the score per model (28 cases)
+- [x] Try a prompt change, re-run evals, keep or revert it based on the score (6 rounds, `NOTES.md`)
 - [ ] Exercise: `save_ticket` tool with a manual loop and approval (`save-ticket.tool.ts`)
 - [ ] Same with `client.beta.messages.toolRunner` + `betaZodTool`; write down the differences
 - [ ] Set up Langfuse (cloud free tier is easiest; self-hosting needs its own compose stack) and send traces
