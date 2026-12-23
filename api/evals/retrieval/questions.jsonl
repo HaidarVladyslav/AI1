@@ -48,3 +48,43 @@
 {"id":"q48","question":"Are our exports and backups encrypted, and where are they hosted for European customers?","relevant":["x1","x2","d1","d4"]}
 {"id":"q49","question":"Which document covers getting locked out of 2FA versus a regular expired password reset?","relevant":["a1","a3"]}
 {"id":"q50","question":"Do we get encryption at rest, EU residency, and role-change logs together?","relevant":["x1","x2","x3"]}
+{"id":"q51","question":"What does a Viewer role allow?","relevant":["s1"]}
+{"id":"q52","question":"How long until my password reset link stops working?","relevant":["a1"]}
+{"id":"q53","question":"Do I have to pay to invite outside collaborators?","relevant":["s3"]}
+{"id":"q54","question":"I lost my authenticator and never saved backup codes. How do I get back in without support?","relevant":["a3"]}
+{"id":"q55","question":"How do I stop a public link from working?","relevant":["s2"]}
+{"id":"q56","question":"I removed a teammate. What happens to the pages they edited?","relevant":["s4"]}
+{"id":"q57","question":"Can I get my deleted notes back after a week?","relevant":["d2"]}
+{"id":"q58","question":"How long do you keep our data after we cancel?","relevant":["d3"]}
+{"id":"q59","question":"Can I restore a copy of my workspace myself?","relevant":["d4"]}
+{"id":"q60","question":"What is the API rate limit, and how should I handle rejected requests?","relevant":["i1"]}
+{"id":"q61","question":"Where do I make a new developer key, and can I see it again later?","relevant":["i3"]}
+{"id":"q62","question":"If our webhook receiver is down for a while, do we lose events?","relevant":["i4"]}
+{"id":"q63","question":"Does the Slack integration post into any channel?","relevant":["i2"]}
+{"id":"q64","question":"My sync shows Waiting. What should I try?","relevant":["t1"]}
+{"id":"q65","question":"Why do my photos look broken on the free plan?","relevant":["t3"]}
+{"id":"q66","question":"Where is our data hosted if we pick the US?","relevant":["x1"]}
+{"id":"q67","question":"Is data protected while it travels over the network?","relevant":["x2"]}
+{"id":"q68","question":"How long are audit logs kept?","relevant":["x3"]}
+{"id":"q69","question":"What is the price per seat on the Business plan?","relevant":["b1"]}
+{"id":"q70","question":"Do upgrades get charged in full today?","relevant":["b3"]}
+{"id":"q71","question":"We pay annually. Can we get our money back after a month?","relevant":["b2"]}
+{"id":"q72","question":"If my card is declined, will you charge it again automatically?","relevant":["b4"]}
+{"id":"q73","question":"Where do I see an invoice for each charge?","relevant":["b5"]}
+{"id":"q74","question":"How do I turn off link sharing, and how long do trashed pages last?","relevant":["s2","d2"]}
+{"id":"q75","question":"Which plans include SAML and the audit log?","relevant":["a5","x3"]}
+{"id":"q76","question":"When does a downgrade take effect, and how long is our data kept after cancelling?","relevant":["b3","d3"]}
+{"id":"q77","question":"We need EU data residency, and we want to revoke API keys. Where are keys created?","relevant":["x1","i3"]}
+{"id":"q78","question":"Our card keeps getting declined. What happens, where do we update it, and do we get invoices?","relevant":["b4","b5"]}
+{"id":"q79","question":"Two people left our company. What happens to their access and to the notes they edited?","relevant":["s4"]}
+{"id":"q80","question":"Can I export my pages as PDF or Markdown, and does the export include pages I cannot open?","relevant":["d1"]}
+{"id":"q81","question":"Can an account deleted more than 30 days ago be recovered?","relevant":["a4"]}
+{"id":"q82","question":"Can a guest see a whole workspace?","relevant":["s3"]}
+{"id":"q83","question":"After we import thousands of pages, search is empty. Is this a bug?","relevant":["t4"]}
+{"id":"q84","question":"Can an Admin manage billing and members?","relevant":["s1"]}
+{"id":"q85","question":"Does an email go out for every charge?","relevant":["b5"]}
+{"id":"q86","question":"I lost my phone and two-factor is turned on. Is my account safe, and how do I recover it?","relevant":["a2","a3"]}
+{"id":"q87","question":"The phone app crashes at startup. What do I do?","relevant":["t2"]}
+{"id":"q88","question":"Do you encrypt stored data, and with what algorithm?","relevant":["x2"]}
+{"id":"q89","question":"Which plan has the audit log, and what period does it cover?","relevant":["x3"]}
+{"id":"q90","question":"If we cancel our workspace, where is the data stored in the EU, and how long is it kept?","relevant":["x1","d3"]}
