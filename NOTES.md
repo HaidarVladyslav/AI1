@@ -4,6 +4,26 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-23 (Week 3): clickable citations in the chat
+
+### What I built
+
+- In the chat, each `[id]` marker in an answer is a button when that section was shown to the model. Clicking it opens the answer's sections list, scrolls to that section and highlights it.
+- Markers for sections that weren't shown stay as plain text, so a made-up citation never becomes a link.
+- The split logic is a pure function (`splitAnswer`) with tests, so the click behaviour is the only part that needs a browser.
+
+### Caveats
+
+- The click behaviour hasn't been checked in a browser. The tests cover the splitting, not the scrolling or the highlight.
+
+### Next
+
+- Check the chat in a browser: the open window, the Stop button, and the marker clicks.
+- Get the 40 new retrieval labels and the answer eval cases reviewed by someone other than me.
+- Week 3–5 items still open: structure-aware chunking on the real help-center documents, hybrid search in pgvector, and BullMQ ingestion with permission filtering.
+
+---
+
 ## 2026-12-23 (Week 3): the answer endpoint, its eval, and a help-center chat
 
 ### What I built
