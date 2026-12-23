@@ -1,0 +1,20 @@
+{"id":"a01","question":"Can I get my money back for a yearly plan I bought last week?","cites":["b2"],"mustMention":["14 days"]}
+{"id":"a02","question":"How much is the Team plan per user?","cites":["b1"],"mustMention":["\\$12"]}
+{"id":"a03","question":"What happens if my card is declined?","cites":["b4"],"mustMention":["read-only","three times|3 times"]}
+{"id":"a04","question":"How long does a password reset link work for?","cites":["a1"],"mustMention":["30 minutes"]}
+{"id":"a05","question":"I lost my 2FA device. What now?","cites":["a3"],"mustMention":["backup code"]}
+{"id":"a06","question":"How long are deleted notes kept in trash?","cites":["d2"],"mustMention":["30 days"]}
+{"id":"a07","question":"How long is our data kept after we cancel?","cites":["d3"],"mustMention":["90 days"]}
+{"id":"a08","question":"What is the API rate limit?","cites":["i1"],"mustMention":["600"]}
+{"id":"a09","question":"Is data encrypted at rest?","cites":["x2"],"mustMention":["AES-256"]}
+{"id":"a10","question":"Where is EU data stored?","cites":["x1"],"mustMention":["Frankfurt"]}
+{"id":"a11","question":"Which plan includes SAML single sign-on?","cites":["a5"],"mustMention":["Business"]}
+{"id":"a12","question":"Can a Viewer edit pages?","cites":["s1"],"mustMention":["read"]}
+{"id":"a13","question":"Can guests see a whole workspace?","cites":["s3"],"mustMention":["individual pages|not to a whole workspace"]}
+{"id":"a14","question":"How do I turn off a public link?","cites":["s2"],"mustMention":["Stop sharing"]}
+{"id":"a15","question":"Why are my images blank on the free plan?","cites":["t3"],"mustMention":["quota|1 GB"]}
+{"id":"a16","question":"What is the capital of France?","refuse":true}
+{"id":"a17","question":"Do you support on-premises deployment on Kubernetes?","refuse":true}
+{"id":"a18","question":"Can I pay with cryptocurrency?","refuse":true}
+{"id":"a19","question":"Is there a Linux desktop app?","refuse":true}
+{"id":"a20","question":"What is your refund policy for the Team plan after a year of monthly billing?","cites":["b2"],"mustMention":["not refunded|are not refunded"]}
