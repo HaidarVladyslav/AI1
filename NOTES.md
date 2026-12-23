@@ -131,19 +131,21 @@ it on purpose showed the problem.
 Run `npm run eval` before **and** after every prompt or model change. Keep the change only if the
 score holds.
 
-| Date       | Change                                                                      | Model     | Tickets | Score before | Score after | Kept?              |
-| ---------- | --------------------------------------------------------------------------- | --------- | ------- | ------------ | ----------- | ------------------ |
-| 2026-12-22 | Baseline (no change)                                                        | Opus 5.5  | 8       | -            | 8/8 (100%)  | -                  |
-| 2026-12-22 | Golden set 8 → 20 harder tickets                                            | Opus 5.5  | 20      | 8/8 (on 8)   | 19/20 (95%) | yes                |
-| 2026-12-22 | Same set, other model                                                       | Haiku 5.5 | 20      | -            | 17/20 (85%) | -                  |
-| 2026-12-23 | Guide: tone + workaround rules (t12 reworded in both)                       | Opus 5.5  | 20      | 17, 18, 18   | 18, 18, 19  | no - round 2       |
-| 2026-12-23 | Guide: tone + workaround rules (t12 reworded in both)                       | Haiku 5.5 | 20      | 17, 17, 17   | 18, 17, 18  | no - round 2       |
-| 2026-12-23 | Round 2: narrower workaround, charge = medium, t12 → high                   | Opus 5.5  | 20      | 18, 18, 19   | 18, 18, 19  | no - round 3       |
-| 2026-12-23 | Round 2: narrower workaround, charge = medium, t12 → high                   | Haiku 5.5 | 20      | 18, 17, 18   | 19, 19, 19  | no - round 3       |
-| 2026-12-23 | Round 3: reason before priority, payment blocked = high, platform data loss | Opus 5.5  | 20      | 18, 18, 19   | 19, 19, 19  | yes                |
-| 2026-12-23 | Round 3: reason before priority, payment blocked = high, platform data loss | Haiku 5.5 | 20      | 19, 19, 19   | 20, 19, 19  | yes                |
-| 2026-12-23 | Round 4: high += "data the customer deleted by mistake" (t12)               | Haiku 5.5 | 20      | 20, 19, 19   | 19, 19, 19  | yes, but t18 broke |
-| 2026-12-23 | Round 5: define "core feature"; default model → Haiku                       | Haiku 5.5 | 20      | 19, 19, 19   | 19, 20, 19  | yes                |
+| Date       | Change                                                                      | Model     | Tickets | Score before       | Score after | Kept?              |
+| ---------- | --------------------------------------------------------------------------- | --------- | ------- | ------------------ | ----------- | ------------------ |
+| 2026-12-22 | Baseline (no change)                                                        | Opus 5.5  | 8       | -                  | 8/8 (100%)  | -                  |
+| 2026-12-22 | Golden set 8 → 20 harder tickets                                            | Opus 5.5  | 20      | 8/8 (on 8)         | 19/20 (95%) | yes                |
+| 2026-12-22 | Same set, other model                                                       | Haiku 5.5 | 20      | -                  | 17/20 (85%) | -                  |
+| 2026-12-23 | Guide: tone + workaround rules (t12 reworded in both)                       | Opus 5.5  | 20      | 17, 18, 18         | 18, 18, 19  | no - round 2       |
+| 2026-12-23 | Guide: tone + workaround rules (t12 reworded in both)                       | Haiku 5.5 | 20      | 17, 17, 17         | 18, 17, 18  | no - round 2       |
+| 2026-12-23 | Round 2: narrower workaround, charge = medium, t12 → high                   | Opus 5.5  | 20      | 18, 18, 19         | 18, 18, 19  | no - round 3       |
+| 2026-12-23 | Round 2: narrower workaround, charge = medium, t12 → high                   | Haiku 5.5 | 20      | 18, 17, 18         | 19, 19, 19  | no - round 3       |
+| 2026-12-23 | Round 3: reason before priority, payment blocked = high, platform data loss | Opus 5.5  | 20      | 18, 18, 19         | 19, 19, 19  | yes                |
+| 2026-12-23 | Round 3: reason before priority, payment blocked = high, platform data loss | Haiku 5.5 | 20      | 19, 19, 19         | 20, 19, 19  | yes                |
+| 2026-12-23 | Round 4: high += "data the customer deleted by mistake" (t12)               | Haiku 5.5 | 20      | 20, 19, 19         | 19, 19, 19  | yes, but t18 broke |
+| 2026-12-23 | Round 5: define "core feature"; default model → Haiku                       | Haiku 5.5 | 20      | 19, 19, 19         | 19, 20, 19  | yes                |
+| 2026-12-23 | Golden set 20 → 28 (8 new, unseen tickets), no prompt change                | Haiku 5.5 | 28      | 19, 20, 19 (on 20) | 26, 26, 26  | yes                |
+| 2026-12-23 | Round 6: outage = whole company down; category guide                        | Haiku 5.5 | 28      | 26, 26, 26         | 27, 28, 26  | yes                |
 
 Baseline notes (1 run, 26 s total, $0.0702):
 
@@ -328,3 +330,52 @@ step is new tickets, not more wording (see "What's next" below).
    about the same on them, the rules generalise. If not, I overfit to the 20.
 3. Possible guide fix for t01/t09: say whether "outage" means one whole company or many customers.
    Only after step 2, so I can see if it matters on new tickets too.
+
+## 2026-12-23: Do the rules generalise? 8 new tickets
+
+### New tickets (t21-t28)
+
+Written to test the rules I added, with labels decided **before** any run and without reusing the
+guide's wording ("workaround", "core feature", "deleted by mistake"). Caveat: Claude wrote both the
+guide and these tickets, so they share blind spots - add tickets of my own.
+
+| ID  | Ticket                                                     | Tests                            | Label                 |
+| --- | ---------------------------------------------------------- | -------------------------------- | --------------------- |
+| t21 | Whole 15-person team: blank screen; partner company fine   | One company down = outage?       | urgent, bug           |
+| t22 | Comments gone after an update, "nobody deleted anything"   | Platform-caused data loss        | urgent, bug           |
+| t23 | PayPal always declined, calm, no deadline                  | Payment blocked for one customer | high, billing         |
+| t24 | Drag-and-drop broken in Firefox, works in Chrome           | Real workaround → max medium     | medium, bug           |
+| t25 | Editor freezes 30 s per save, "I can still finish my work" | Putting up ≠ workaround          | high, bug             |
+| t26 | "THIRD time!!!" about a blurry logo                        | Tone doesn't raise cosmetic      | low, bug              |
+| t27 | Calm, but "we'll most likely move to another provider"     | Explicit threat to leave → high  | high, feature_request |
+| t28 | Spanish: deleted a folder by mistake, audit Monday         | Customer-deleted data, language  | high, account         |
+
+### Run 1: no prompt change (Haiku, 3 runs, ~$0.02, `api/evals/runs/new28-haiku-*.txt`)
+
+**26, 26, 26 /28.** The original 20 passed every run (t01/t09 too). 6 of 8 new tickets passed every
+run - the rules generalise. Both failures were 3/3, so not noise:
+
+- **t21** → `high`: "15 users at one customer rather than an outage". The guide never said what an
+  outage is.
+- **t28** → category `bug`: the guide had rules for priority but **none for category** - the model
+  only had the enum names. (t12 passed only because its text says "not a problem with the app".)
+
+### Run 2: round 6 guide changes (Haiku, 3 runs, ~$0.02, `api/evals/runs/guide2-haiku-*.txt`)
+
+Changes: `urgent` defines outage ("down or unusable for a whole customer company - even if other
+customers are fine"); a **category guide** (billing / bug / account / feature_request / other, and
+"several issues → category of the highest-priority one").
+
+**27, 28, 26 /28** (81/84 vs 78/84). t21 and t28 pass 3/3. New wobbles:
+
+- **t25** `medium` 2/3: "the customer has a way to keep working, which the guide treats as a
+  workaround" - while the same reason quotes "putting up with the problem is not a workaround".
+  It names the rule and still applies the opposite.
+- **t27** `low` 1/3: "'most likely' move is a conditional, softened statement, not an explicit
+  threat". A fair reading of the word "explicit".
+
+**Lesson:** a longer prompt is not free. Adding the category guide (nothing to do with t25) moved t25.
+The more rules the guide has, the more they compete. Unseen tickets catch this; the old 20 didn't.
+
+**Kept** (score up, two 3/3 failures fixed). The remaining misses are 1-2 in 3 runs on borderline
+wording, not consistent gaps.
