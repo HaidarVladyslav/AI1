@@ -2,7 +2,9 @@ import { NotFoundException } from '@nestjs/common';
 import type { LlmService } from '../llm/llm.service.js';
 import { REJECT_RESULT_TEXT } from './save-ticket.tool.js';
 import type { TicketAnalysis } from './ticket.schemas.js';
-import { TicketsRepository } from './tickets.repository.js';
+import { InMemoryTicketsRepository } from './in-memory-tickets.repository.js';
+import { PendingToolCallsStore } from './pending-tool-calls.store.js';
+import type { TicketsRepository } from './tickets.repository.js';
 import { ToolCallsService } from './tool-calls.service.js';
 
 const analysis: TicketAnalysis = {
@@ -24,10 +26,11 @@ function setup(
     client: { messages: { create: createImpl, stream: vi.fn() } },
     recordUsage: vi.fn(),
   } as unknown as LlmService;
-  const tickets = new TicketsRepository();
-  const service = new ToolCallsService(llm, tickets);
+  const tickets = new InMemoryTicketsRepository() as unknown as TicketsRepository;
+  const pendingStore = new PendingToolCallsStore();
+  const service = new ToolCallsService(llm, tickets, pendingStore);
   // Store a pending call directly: the proposal itself is covered by the model-facing tests.
-  const pending = tickets.savePending({
+  const pending = pendingStore.savePending({
     toolUseId: 'toolu_1',
     input: { summary: 'Team cannot log in', category: 'bug', priority: 'urgent' },
     originalText: 'Nobody can log in since 9am',
@@ -49,7 +52,7 @@ describe('ToolCallsService.approve', () => {
       priority: 'urgent',
       priorityReason: analysis.priorityReason,
     });
-    expect(tickets.findAll()).toHaveLength(1);
+    expect(await tickets.findAll()).toHaveLength(1);
 
     const sent = createImpl.mock.calls[0][0];
     expect(sent.messages.at(-1)?.content).toEqual([
@@ -70,7 +73,7 @@ describe('ToolCallsService.approve', () => {
 
     await service.reject(pending.id);
 
-    expect(tickets.findAll()).toHaveLength(0);
+    expect(await tickets.findAll()).toHaveLength(0);
     const sent = createImpl.mock.calls[0][0];
     expect(sent.messages.at(-1)?.content).toEqual([
       {
@@ -99,6 +102,6 @@ describe('ToolCallsService.approve', () => {
     const result = await service.approve(pending.id);
 
     expect(result.reply).toBeNull();
-    expect(tickets.findAll()).toHaveLength(1);
+    expect(await tickets.findAll()).toHaveLength(1);
   });
 });

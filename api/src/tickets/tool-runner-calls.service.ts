@@ -10,7 +10,8 @@ import {
   saveTicketTool,
 } from './save-ticket.tool.js';
 import type { TicketAnalysis } from './ticket.schemas.js';
-import { type PendingToolCall, type SavedTicket, TicketsRepository } from './tickets.repository.js';
+import { type PendingToolCall, PendingToolCallsStore } from './pending-tool-calls.store.js';
+import { type SavedTicket, TicketsRepository } from './tickets.repository.js';
 
 /**
  * The same tool as save-ticket.tool.ts, as a runnable tool for toolRunner.
@@ -44,6 +45,7 @@ export class ToolRunnerCallsService {
   constructor(
     private readonly llm: LlmService,
     private readonly tickets: TicketsRepository,
+    private readonly pendingStore: PendingToolCallsStore,
   ) {}
 
   /**
@@ -84,7 +86,7 @@ export class ToolRunnerCallsService {
           message: 'The proposed save_ticket input did not match the schema.',
         };
       }
-      const stored = this.tickets.savePending({
+      const stored = this.pendingStore.savePending({
         toolUseId: block.id,
         input: parsed.data,
         originalText,
@@ -107,17 +109,17 @@ export class ToolRunnerCallsService {
 
   /** Saves the ticket, then lets the runner send the tool_result and the model's reply. */
   async approve(id: string): Promise<RunnerApproveResult> {
-    const pending = this.tickets.takePending(id);
+    const pending = this.pendingStore.takePending(id);
     if (!pending) throw new NotFoundException(`No pending tool call with id ${id}`);
 
-    const ticket = this.tickets.saveApproved(pending);
+    const ticket = await this.tickets.saveApproved(pending);
     const reply = await this.continueWith(pending, `Saved ticket ${ticket.id}.`);
     return { ticket, reply };
   }
 
   /** Nothing is saved. The model gets a tool_result saying the save was declined. */
   async reject(id: string): Promise<{ reply: string | null }> {
-    const pending = this.tickets.takePending(id);
+    const pending = this.pendingStore.takePending(id);
     if (!pending) throw new NotFoundException(`No pending tool call with id ${id}`);
 
     const reply = await this.continueWith(pending, REJECT_RESULT_TEXT);
