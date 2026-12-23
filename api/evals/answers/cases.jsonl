@@ -18,3 +18,10 @@
 {"id":"a18","question":"Can I pay with cryptocurrency?","refuse":true}
 {"id":"a19","question":"Is there a Linux desktop app?","refuse":true}
 {"id":"a20","question":"What is your refund policy for the Team plan after a year of monthly billing?","cites":["b2"],"mustMention":["not refunded|are not refunded"]}
+{"id":"a21","question":"What does Support Copilot do with a pasted ticket?","cites":["p1","p2"],"mustMention":["summary","priority"]}
+{"id":"a22","question":"Is anything saved without an agent approving it?","cites":["p4"],"mustMention":["Approve"]}
+{"id":"a23","question":"Who can see the saved tickets?","cites":["p6"],"mustMention":["sign-in|user accounts|accounts"]}
+{"id":"a24","question":"What priority should an outage get?","cites":["p3"],"mustMention":["urgent"]}
+{"id":"a25","question":"How is the cost of an analysis shown?","cites":["p7"],"mustMention":["cost"]}
+{"id":"a26","question":"How do I run the app on my machine?","cites":["p8"],"mustMention":["docker compose"]}
+{"id":"a27","question":"What is the weather in Berlin today?","refuse":true}
