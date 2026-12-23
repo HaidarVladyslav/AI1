@@ -1,5 +1,5 @@
 import { readNdjson } from './ticket-api';
-import { type AnswerResult, splitSources } from './answer-api';
+import { type AnswerResult, splitAnswer, splitSources } from './answer-api';
 
 function streamOf(...chunks: string[]): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
@@ -20,6 +20,31 @@ const RESULT: AnswerResult = {
     { id: 'b3', doc: 'billing/changing-plans', text: 'Changing plans.' },
   ],
 };
+
+describe('splitAnswer', () => {
+  it('splits the answer around markers for shown sections', () => {
+    expect(splitAnswer('Yes, within 14 days [b2]. Upgrades [b3][b2].', ['b2', 'b3'])).toEqual([
+      { kind: 'text', text: 'Yes, within 14 days ' },
+      { kind: 'cite', id: 'b2' },
+      { kind: 'text', text: '. Upgrades ' },
+      { kind: 'cite', id: 'b3' },
+      { kind: 'cite', id: 'b2' },
+      { kind: 'text', text: '.' },
+    ]);
+  });
+
+  it('keeps markers for sections that were not shown as plain text', () => {
+    expect(splitAnswer('See [z9] for details.', ['b2'])).toEqual([
+      { kind: 'text', text: 'See [z9] for details.' },
+    ]);
+  });
+
+  it('returns one text part for an answer with no markers', () => {
+    expect(splitAnswer('I do not know.', ['b2'])).toEqual([
+      { kind: 'text', text: 'I do not know.' },
+    ]);
+  });
+});
 
 describe('splitSources', () => {
   it('puts cited sources first, keeping the rank order inside each group', () => {

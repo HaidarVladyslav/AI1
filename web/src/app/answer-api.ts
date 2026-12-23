@@ -33,6 +33,29 @@ export function splitSources(result: AnswerResult): {
   };
 }
 
+/** A piece of the answer: plain text, or a citation marker for a section that was shown. */
+export type AnswerPart = { kind: 'text'; text: string } | { kind: 'cite'; id: string };
+
+/**
+ * Split the answer around its [id] markers. Only markers for shown sections become citations;
+ * any other bracketed text stays as plain text.
+ */
+export function splitAnswer(answer: string, knownIds: readonly string[]): AnswerPart[] {
+  const known = new Set(knownIds);
+  const parts: AnswerPart[] = [];
+  let last = 0;
+  for (const match of answer.matchAll(/\[([a-z]\d+)\]/g)) {
+    const [marker, id] = match;
+    if (!known.has(id)) continue;
+    const at = match.index ?? 0;
+    if (at > last) parts.push({ kind: 'text', text: answer.slice(last, at) });
+    parts.push({ kind: 'cite', id });
+    last = at + marker.length;
+  }
+  if (last < answer.length) parts.push({ kind: 'text', text: answer.slice(last) });
+  return parts;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnswerApi {
   /**
