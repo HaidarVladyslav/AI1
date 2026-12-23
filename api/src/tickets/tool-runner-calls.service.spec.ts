@@ -2,7 +2,9 @@ import { NotFoundException } from '@nestjs/common';
 import type { LlmService } from '../llm/llm.service.js';
 import { REJECT_RESULT_TEXT } from './save-ticket.tool.js';
 import type { TicketAnalysis } from './ticket.schemas.js';
-import { TicketsRepository } from './tickets.repository.js';
+import { InMemoryTicketsRepository } from './in-memory-tickets.repository.js';
+import { PendingToolCallsStore } from './pending-tool-calls.store.js';
+import type { TicketsRepository } from './tickets.repository.js';
 import { ToolRunnerCallsService } from './tool-runner-calls.service.js';
 
 const analysis: TicketAnalysis = {
@@ -46,9 +48,10 @@ function setup(messages: unknown[] = [], finalText?: string) {
     client: { beta: { messages: { toolRunner } } },
     recordUsage: vi.fn(),
   } as unknown as LlmService;
-  const tickets = new TicketsRepository();
-  const service = new ToolRunnerCallsService(llm, tickets);
-  return { service, tickets, toolRunner, runner, state };
+  const tickets = new InMemoryTicketsRepository() as unknown as TicketsRepository;
+  const pendingStore = new PendingToolCallsStore();
+  const service = new ToolRunnerCallsService(llm, tickets, pendingStore);
+  return { service, tickets, pendingStore, toolRunner, runner, state };
 }
 
 const saveToolUse = {
@@ -95,14 +98,14 @@ describe('ToolRunnerCallsService.propose', () => {
       name: 'save_ticket',
       input: { summary: 1 },
     };
-    const { service, tickets } = setup([
+    const { service, pendingStore } = setup([
       { model: 'test', usage, stop_reason: 'tool_use', content: [badInput] },
     ]);
 
     const result = await service.propose('Nobody can log in', analysis);
 
     expect(result.type).toBe('error');
-    expect(tickets.takePending('toolu_2')).toBeUndefined();
+    expect(pendingStore.takePending('toolu_2')).toBeUndefined();
   });
 });
 
@@ -126,7 +129,7 @@ describe('ToolRunnerCallsService approve and reject', () => {
       summary: 'Team cannot log in',
       priority: 'urgent',
     });
-    expect(tickets.findAll()).toHaveLength(1);
+    expect(await tickets.findAll()).toHaveLength(1);
     expect(runner.runUntilDone).toHaveBeenCalledOnce();
     const params = toolRunner.mock.calls[1][0] as {
       messages: { content: unknown }[];
@@ -144,7 +147,7 @@ describe('ToolRunnerCallsService approve and reject', () => {
 
     await service.reject(id);
 
-    expect(tickets.findAll()).toHaveLength(0);
+    expect(await tickets.findAll()).toHaveLength(0);
     const params = toolRunner.mock.calls[1][0] as { messages: { content: unknown }[] };
     expect(params.messages.at(-1)?.content).toEqual([
       {

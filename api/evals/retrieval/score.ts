@@ -1,0 +1,177 @@
+/**
+ * Retrieval eval: for each question, rank the chunks and measure where the chunks that should
+ * come back actually land.
+ *   recall@k: share of a question's relevant chunks found in the top k (averaged over questions)
+ *   MRR:      mean of 1 / rank of the first relevant chunk (0 if none is returned)
+ *
+ * The retriever is a plug-in: anything that maps (query, chunks) to ranked chunk ids can be
+ * scored the same way. The baseline here is BM25 over the same text (no embeddings yet).
+ *
+ * Run: npm run eval:retrieval
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+interface Chunk {
+  id: string;
+  doc: string;
+  text: string;
+}
+interface Question {
+  id: string;
+  question: string;
+  relevant: string[];
+}
+type Retriever = (query: string, chunks: Chunk[]) => string[];
+
+const KS = [1, 3, 5] as const;
+const dir = import.meta.dirname;
+
+const chunks = readJsonl<Chunk>(join(dir, 'chunks.jsonl'));
+const questions = readJsonl<Question>(join(dir, 'questions.jsonl'));
+
+// Fail fast if a label points at a chunk that doesn't exist: the score would be meaningless.
+const chunkIds = new Set(chunks.map((c) => c.id));
+for (const q of questions) {
+  for (const id of q.relevant) {
+    if (!chunkIds.has(id)) throw new Error(`${q.id} points at unknown chunk ${id}`);
+  }
+}
+
+const STOPWORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'be',
+  'by',
+  'can',
+  'do',
+  'for',
+  'from',
+  'how',
+  'i',
+  'if',
+  'in',
+  'is',
+  'it',
+  'me',
+  'my',
+  'of',
+  'on',
+  'or',
+  'our',
+  'the',
+  'to',
+  'we',
+  'what',
+  'when',
+  'where',
+  'which',
+  'who',
+  'with',
+  'you',
+  'your',
+  'there',
+  'this',
+  'that',
+  'does',
+  'did',
+  'get',
+  'after',
+]);
+
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t && !STOPWORDS.has(t));
+}
+
+/** BM25 (k1 = 1.5, b = 0.75) over the chunk text. Ties keep the corpus order. */
+const bm25: Retriever = (query, docs) => {
+  const k1 = 1.5;
+  const b = 0.75;
+  const tokenized = docs.map((d) => tokenize(d.text));
+  const avgLen = tokenized.reduce((s, t) => s + t.length, 0) / tokenized.length;
+  const df = new Map<string, number>();
+  for (const toks of tokenized) {
+    for (const t of new Set(toks)) df.set(t, (df.get(t) ?? 0) + 1);
+  }
+  const n = docs.length;
+  const queryTerms = [...new Set(tokenize(query))];
+
+  const scored = docs.map((d, i) => {
+    const toks = tokenized[i];
+    const tf = new Map<string, number>();
+    for (const t of toks) tf.set(t, (tf.get(t) ?? 0) + 1);
+    let score = 0;
+    for (const term of queryTerms) {
+      const f = tf.get(term) ?? 0;
+      if (f === 0) continue;
+      const idf = Math.log(1 + (n - (df.get(term) ?? 0) + 0.5) / ((df.get(term) ?? 0) + 0.5));
+      score += (idf * f * (k1 + 1)) / (f + k1 * (1 - b + (b * toks.length) / avgLen));
+    }
+    return { id: d.id, score, i };
+  });
+  return scored.sort((x, y) => y.score - x.score || x.i - y.i).map((s) => s.id);
+};
+
+interface Result {
+  question: Question;
+  ranked: string[];
+}
+
+function evaluate(retriever: Retriever) {
+  const results: Result[] = questions.map((question) => ({
+    question,
+    ranked: retriever(question.question, chunks),
+  }));
+
+  const recallAt = (k: number) =>
+    mean(
+      results.map(({ question, ranked }) => {
+        const top = new Set(ranked.slice(0, k));
+        return question.relevant.filter((id) => top.has(id)).length / question.relevant.length;
+      }),
+    );
+  const mrr = mean(
+    results.map(({ question, ranked }) => {
+      const rank = ranked.findIndex((id) => question.relevant.includes(id));
+      return rank === -1 ? 0 : 1 / (rank + 1);
+    }),
+  );
+  return { results, recallAt, mrr };
+}
+
+function mean(xs: number[]): number {
+  return xs.reduce((s, x) => s + x, 0) / xs.length;
+}
+
+function readJsonl<T>(file: string): T[] {
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line) as T);
+}
+
+const { results, recallAt, mrr } = evaluate(bm25);
+
+console.log(`Corpus: ${chunks.length} chunks. Questions: ${questions.length}. Retriever: BM25.\n`);
+for (const k of KS) console.log(`recall@${k}: ${recallAt(k).toFixed(3)}`);
+console.log(`MRR:      ${mrr.toFixed(3)}\n`);
+
+console.log('Questions where a relevant chunk is not in the top 3:');
+for (const { question, ranked } of results) {
+  const found = question.relevant.map((id) => ranked.indexOf(id) + 1).filter((r) => r > 0);
+  const best = found.length ? Math.min(...found) : 0;
+  if (best === 0 || best > 3) {
+    const top3 = ranked.slice(0, 3).join(', ');
+    console.log(
+      `  ${question.id} "${question.question}" wanted [${question.relevant.join(', ')}] got top3 [${top3}]` +
+        (best === 0 ? ' (never returned)' : ` (first hit at rank ${best})`),
+    );
+  }
+}

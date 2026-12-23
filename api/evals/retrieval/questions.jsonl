@@ -1,0 +1,50 @@
+{"id":"q01","question":"How much does the Team plan cost per person?","relevant":["b1"]}
+{"id":"q02","question":"Can I get my money back for a yearly subscription I bought last week?","relevant":["b2"]}
+{"id":"q03","question":"I upgraded in the middle of the month. Do I pay the full new price today?","relevant":["b3"]}
+{"id":"q04","question":"My card was rejected. What happens to my workspace?","relevant":["b4"]}
+{"id":"q05","question":"Where do I change the credit card on file?","relevant":["b4"]}
+{"id":"q06","question":"Do companies in the EU pay VAT?","relevant":["b5"]}
+{"id":"q07","question":"I forgot my password. How long is the reset link valid?","relevant":["a1"]}
+{"id":"q08","question":"I lost the phone with my authenticator app. How do I get back in?","relevant":["a3"]}
+{"id":"q09","question":"Where are the backup codes shown when I turn on two-factor?","relevant":["a2"]}
+{"id":"q10","question":"How do I delete my account for good?","relevant":["a4"]}
+{"id":"q11","question":"Which plan includes single sign-on?","relevant":["a5"]}
+{"id":"q12","question":"Can I download all my notes at once?","relevant":["d1"]}
+{"id":"q13","question":"I deleted a page by accident. Can I get it back?","relevant":["d2"]}
+{"id":"q14","question":"We cancelled our workspace. How long until our data is erased?","relevant":["d3"]}
+{"id":"q15","question":"Do you keep backups I can restore myself?","relevant":["d4"]}
+{"id":"q16","question":"What is the difference between an Editor and a Viewer?","relevant":["s1"]}
+{"id":"q17","question":"How do I stop people from seeing a page I shared by link?","relevant":["s2"]}
+{"id":"q18","question":"Can an outside contractor be invited to just one page?","relevant":["s3"]}
+{"id":"q19","question":"When someone leaves the company, do their edits disappear?","relevant":["s4"]}
+{"id":"q20","question":"I keep getting 429 errors from the API. What should I do?","relevant":["i1"]}
+{"id":"q21","question":"How do I get updates posted into a Slack channel?","relevant":["i2"]}
+{"id":"q22","question":"Where do I create a token for the API?","relevant":["i3"]}
+{"id":"q23","question":"Our webhook receiver was down for a while. Will we still get those events?","relevant":["i4"]}
+{"id":"q24","question":"The sync icon says Waiting and never finishes. I'm on a train.","relevant":["t1"]}
+{"id":"q25","question":"The app closes as soon as I open it on my phone.","relevant":["t2"]}
+{"id":"q26","question":"Pictures in my notes show up as empty boxes.","relevant":["t3"]}
+{"id":"q27","question":"Search finds nothing after we imported 50,000 pages.","relevant":["t4"]}
+{"id":"q28","question":"Can I choose to keep our data in Europe?","relevant":["x1"]}
+{"id":"q29","question":"Is my data encrypted?","relevant":["x2"]}
+{"id":"q30","question":"Who can see a record of role changes and exports from last year?","relevant":["x3"]}
+{"id":"q31","question":"If we cancel, can we export everything first, and how long is it kept after cancelling?","relevant":["d1","d3"]}
+{"id":"q32","question":"Is there an audit trail and single sign-on on the same plan?","relevant":["x3","a5"]}
+{"id":"q33","question":"I want to pay with a different card before my next retry happens—where do I swap it and will my workspace stay open?","relevant":["b4"]}
+{"id":"q34","question":"If we downgrade or upgrade mid-cycle, how does billing work, and can we still get a refund if we cancel an annual plan?","relevant":["b2","b3"]}
+{"id":"q35","question":"We're a German company moving to the Team plan—how much per seat and how does VAT work?","relevant":["b1","b5"]}
+{"id":"q36","question":"I enabled 2FA but never saved my recovery codes and now my phone is gone. What are my options?","relevant":["a2","a3"]}
+{"id":"q37","question":"Does deleting my personal account wipe the edits I made inside our company workspace?","relevant":["a4","s4"]}
+{"id":"q38","question":"Can I use SSO if we're also required to store our workspace data in the EU?","relevant":["a5","x1"]}
+{"id":"q39","question":"Before I permanently delete my account, how can I pull a copy of all my pages?","relevant":["a4","d1"]}
+{"id":"q40","question":"I accidentally trashed a shared page that had a public link. Can I restore it, and should I revoke the link too?","relevant":["d2","s2"]}
+{"id":"q41","question":"Is there a self-serve snapshot feature if someone deletes a page by mistake?","relevant":["d2"]}
+{"id":"q42","question":"If an Editor shares a page with an external freelancer, can that contractor edit it or just read it?","relevant":["s1","s3"]}
+{"id":"q43","question":"We offboarded an employee last week—how do I check who changed their role and confirm their notes stayed?","relevant":["s4","x3"]}
+{"id":"q44","question":"To wire up Slack alerts and our custom script, where do I generate credentials and what should I do if we hit rate limits?","relevant":["i1","i2","i3"]}
+{"id":"q45","question":"Our endpoint timed out during a big import—will webhooks retry, and why isn't search showing the new pages yet?","relevant":["i4","t4"]}
+{"id":"q46","question":"My mobile app keeps crashing when I'm offline on a commute and sync is stuck on Waiting.","relevant":["t1","t2"]}
+{"id":"q47","question":"After importing a massive batch of pages, images are blank boxes and search returns zero results.","relevant":["t3","t4"]}
+{"id":"q48","question":"Are our exports and backups encrypted, and where are they hosted for European customers?","relevant":["x1","x2","d1","d4"]}
+{"id":"q49","question":"Which document covers getting locked out of 2FA versus a regular expired password reset?","relevant":["a1","a3"]}
+{"id":"q50","question":"Do we get encryption at rest, EU residency, and role-change logs together?","relevant":["x1","x2","x3"]}

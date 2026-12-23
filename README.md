@@ -70,8 +70,8 @@ Default model is `claude-haiku-5-5`. On the first 20 golden tickets it matched o
 
 ### Weeks 3-5 - Production RAG
 
-- [ ] `docker compose up -d`; tickets move from memory to Postgres
-- [ ] Retrieval eval set first (~30 questions with the chunks that should come back): recall@k, MRR
+- [x] `docker compose up -d`; tickets move from memory to Postgres (Drizzle, `api/src/tickets/tickets.repository.ts`; pending tool calls stay in memory)
+- [x] Retrieval eval set first (32 questions with the chunks that should come back): recall@k, MRR. BM25 baseline: recall@3 0.844, MRR 0.866 (`npm run eval:retrieval`, see `NOTES.md`)
 - [ ] Naive RAG, measure; then structure-aware chunking, hybrid search (pgvector + full-text, RRF), reranking, measuring each step
 - [ ] Ingestion as a BullMQ job with content hashing; permission filtering before retrieval; citations in the UI
 

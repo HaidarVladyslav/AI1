@@ -4,6 +4,61 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-23 (Week 3): retrieval eval set, BM25 baseline
+
+### What I built
+
+- `api/evals/retrieval/chunks.jsonl`: 29 chunks of a **fictional** help center (billing, account, data, sharing, API, troubleshooting, security). Chunks are fixed on purpose: chunking is a later step.
+- `api/evals/retrieval/questions.jsonl`: 32 questions, written in customer language, with the chunk ids that should come back. Two have two relevant chunks.
+- `api/evals/retrieval/score.ts` (`npm run eval:retrieval`): recall@1/3/5 and MRR. The retriever is a plug-in, so the RAG retriever is scored the same way. It fails fast if a label points at an unknown chunk.
+
+### Baseline: BM25, no embeddings
+
+| Retriever | recall@1 | recall@3 | recall@5 | MRR   |
+| --------- | -------- | -------- | -------- | ----- |
+| BM25      | 0.781    | 0.844    | 1.000    | 0.866 |
+
+Misses below rank 3: q02 (refund, rank 4), q03 (upgrade proration, rank 4), q08 (lost 2FA device, rank 4), q13 (deleted page, rank 4), q28 (data in Europe, rank 5). They share one cause: the question uses different words from the chunk ("money back" vs "refunded", "phone" vs "2FA device", "keep in Europe" vs "stored in Frankfurt"). Lexical matching can't bridge that, so these are where embeddings should help.
+
+### Caveats
+
+- **I wrote both the corpus and the questions.** Claude-written tickets shared blind spots before (see the eval log above). Before trusting these numbers, add questions you wrote yourself.
+- 32 questions: one question moves recall@1 by about 3 points. Treat small differences as noise.
+- BM25 is deterministic, so this is one run.
+
+### Update: 50 questions
+
+- Questions q33–q50 were added (multi-part, some needing two chunks). Scores on all 50: recall@1 0.662, recall@3 0.780, recall@5 0.900, MRR 0.886. recall@5 is no longer 1.0 because some multi-part questions need a chunk that BM25 ranks low.
+- Label fixes: q41 ("self-serve snapshot") was labelled d2 and d4; d4 says backups are not customer-restorable, so it is now d2 only. q48 (encryption of exports and backups) now includes d4.
+
+---
+
+## 2026-12-23 (Week 3): tickets from memory to Postgres
+
+### What I built
+
+- Drizzle v1 (`drizzle-orm@rc`, `@nestjs/drizzle` 0.0.2) on `pg`. Table `tickets` in `api/src/db/schema.ts`; the analysis is one `jsonb` column, read back through `TicketAnalysis.parse`, so Zod stays the source of truth.
+- Migration `api/drizzle/20261223124015_tickets` generated with `npm run db:generate`; applied at startup by `DatabaseModule`.
+- Split the store: saved tickets in Postgres (`TicketsRepository`, now async); pending tool calls stay in memory (`PendingToolCallsStore`), because they are short-lived conversation state, not tickets.
+- Unit tests use `InMemoryTicketsRepository`, so CI doesn't need Postgres. `tickets.repository.spec.ts` runs on real Postgres when `TEST_DATABASE_URL` is set (4 tests, pass).
+
+### Checks
+
+| Check                          | Result                                     |
+| ------------------------------ | ------------------------------------------ |
+| `tsc`, ESLint, Prettier        | Clean                                      |
+| Postgres repository tests      | 4/4 on `copilot_test`                      |
+| Live: save via `POST /tickets` | Row in Postgres; `GET /tickets` returns it |
+| Live: restart the API          | The saved ticket is still there            |
+
+### Surprises
+
+- **Port conflict:** another project's containers (`d8-postgres-1`, `d8-redis-1`) held host ports 5432 and 6379. I left them alone while Postgres ran on 5433 through a temporary override. After they were stopped, `docker compose up -d` brought Postgres back on 5432 and started Redis on 6379.
+- **`tsx` breaks Nest DI:** it doesn't emit decorator metadata, so constructor injection failed. Run the API with `npx nest build && node dist/main.js`.
+- **Langfuse spec fails in this project's path:** `langfuse.service.spec.ts` reports "is not a spy" (its `vi.mock`s don't apply) when run from `…\nestJs+Angular\ai-1`. From a copy at a path without `+`, it passes 5/5 (and the full suite passes with Postgres). Not caused by this change; not yet fixed.
+
+---
+
 ## 2026-12-23 (close-out): Week 1-2 "Done when" checks
 
 | Check                           | Result           | How                                                                                                        |
