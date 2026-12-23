@@ -4,6 +4,33 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-23 (close-out): Week 1-2 "Done when" checks
+
+| Check                           | Result           | How                                                                                                        |
+| ------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| Streaming                       | Works            | Live: deltas arrive about every 100 ms, then a `result` line                                               |
+| Cancel                          | Works, immediate | The server aborts the model call within 4 ms of the disconnect (see "Fixed after this check")              |
+| Bad output never reaches the UI | Unit tests only  | Analyzer and controller tests: a cut-off or schema-invalid reply sends only an error line. Not forced live |
+| Tool runs only after approval   | Verified         | Live API: nothing saved before approve. Browser: Approve, Reject and Cancel                                |
+| Evals print a score             | 28/28 (100%)     | `npm run eval` on `claude-haiku-5-5`, $0.0076                                                              |
+| Every call logs cost            | Verified         | Console log and Langfuse (`totalCost` per generation)                                                      |
+
+### Fixed after this check
+
+- **Cancel lag:** the controller now listens for the response's `close` event and aborts the model call
+  straight away. Measured with timestamps: the server saw the disconnect at 09.713, aborted at 09.715
+  and the pending read resumed at 09.717, all within 4 ms. Before the fix, the cause was the server
+  noticing only on its next write. The model connection still shows as open for about 3 s after the
+  abort. That is socket teardown on the transport side, outside our code, and I haven't confirmed the
+  model stops generating during that time.
+- **Bad output:** `tickets.controller.spec.ts` runs the real analyzer and controller over a fake model
+  stream. A cut-off reply and a reply that fails the schema both produce only an `error` line, never a
+  `result`. Still not forced live: the model can't be made to produce bad output on demand.
+- Also covered: a disconnect aborts the model call, and a response that finished normally does not.
+- The "read every file" item is still unticked. Only you can tick it.
+
+---
+
 ## 2026-12-23 (later): Langfuse traces, and a silent SDK failure
 
 ### What happened

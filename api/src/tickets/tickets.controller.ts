@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { TicketAnalyzerService } from './ticket-analyzer.service.js';
 import { AnalyzeTicketBody, SaveTicketBody } from './ticket.schemas.js';
 import { TicketsRepository } from './tickets.repository.js';
@@ -23,8 +24,16 @@ export class TicketsController {
   @HttpCode(200)
   @Header('Content-Type', 'application/x-ndjson')
   @Header('Cache-Control', 'no-cache')
-  analyze(@Body({ schema: AnalyzeTicketBody }) body: AnalyzeTicketBody) {
+  analyze(
+    @Body({ schema: AnalyzeTicketBody }) body: AnalyzeTicketBody,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
     const abort = new AbortController();
+    // Abort as soon as the client disconnects. Otherwise the model call keeps running until the
+    // next write to a closed socket, which can take seconds. A finished response is not a cancel.
+    res?.on('close', () => {
+      if (!res.writableFinished) abort.abort();
+    });
     const events = this.analyzer.analyze(body.text, abort.signal);
     return new ReadableStream<string>({
       async pull(controller) {
@@ -33,6 +42,7 @@ export class TicketsController {
           if (done) controller.close();
           else controller.enqueue(JSON.stringify(value) + '\n');
         } catch {
+          if (abort.signal.aborted) return; // the client left: nobody is reading
           controller.enqueue(
             JSON.stringify({ type: 'error', message: 'Unexpected server error.' }) + '\n',
           );
