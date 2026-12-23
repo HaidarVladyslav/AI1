@@ -4,6 +4,31 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-23 (Week 3): naive RAG, first measurement
+
+### What I built
+
+- A dense retriever in `api/evals/retrieval/score.ts`: embed the 29 chunks once, embed each question, rank by cosine similarity. It runs next to BM25 in the same report.
+- Embeddings are local, so no key or cost: `@huggingface/transformers` with `Xenova/bge-small-en-v1.5` (384 dims, q8). The model downloads once and is cached. Queries get the model's retrieval instruction prefix; chunks don't.
+
+### Results (50 questions, same labels)
+
+| Retriever                  | recall@1 | recall@3 | recall@5 | MRR   |
+| -------------------------- | -------- | -------- | -------- | ----- |
+| BM25                       | 0.662    | 0.780    | 0.900    | 0.886 |
+| naive RAG (bge-small, cos) | 0.768    | 0.870    | 0.952    | 0.955 |
+
+- The five misses that BM25 had below rank 3 (q02, q03, q08, q13, q28) are now in the top 3. These are the paraphrases the baseline notes predicted: "money back" vs "refunded", "2FA device" vs "phone", "keep in Europe" vs "stored in Frankfurt".
+- Still missing from the top 3: q31 (export before cancelling, rank 4), q37 (personal account deletion vs company workspace, rank 4), q41 (snapshot after a deleted page, rank 4 - BM25 had it at rank 13). q31 and q37 ask two things at once, and the chunks each cover one of them.
+- Single run. The dense ranking is deterministic on CPU, so the spread comes from the questions, not from noise.
+
+### Caveats
+
+- Same caveat as the baseline: I wrote both the corpus and the questions. The gain could partly reflect how the questions were worded.
+- The chunks are still fixed. Naive RAG here means one chunk per text, no re-chunking, no hybrid search, no reranker. Those are the next steps and each gets its own measurement.
+
+---
+
 ## 2026-12-23 (Week 3): retrieval eval set, BM25 baseline
 
 ### What I built

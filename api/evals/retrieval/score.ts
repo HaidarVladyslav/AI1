@@ -11,6 +11,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { EMBEDDING_MODEL, embedPassages, embedQuery } from './embed.js';
 
 interface Chunk {
   id: string;
@@ -22,7 +23,7 @@ interface Question {
   question: string;
   relevant: string[];
 }
-type Retriever = (query: string, chunks: Chunk[]) => string[];
+type Retriever = (query: string, chunks: Chunk[]) => string[] | Promise<string[]>;
 
 const KS = [1, 3, 5] as const;
 const dir = import.meta.dirname;
@@ -124,11 +125,35 @@ interface Result {
   ranked: string[];
 }
 
-function evaluate(retriever: Retriever) {
-  const results: Result[] = questions.map((question) => ({
-    question,
-    ranked: retriever(question.question, chunks),
-  }));
+/**
+ * Naive RAG: embed every chunk once, embed the question, rank by cosine similarity.
+ * Vectors come out normalised, so the dot product is the cosine.
+ */
+async function naiveRagRetriever(): Promise<Retriever> {
+  const passageVectors = new Map<string, number[]>();
+  const vectors = await embedPassages(chunks.map((c) => c.text));
+  chunks.forEach((c, i) => passageVectors.set(c.id, vectors[i]));
+
+  return async (query, docs) => {
+    const q = await embedQuery(query);
+    return docs
+      .map((d, i) => ({ id: d.id, i, score: dot(q, passageVectors.get(d.id)!) }))
+      .sort((x, y) => y.score - x.score || x.i - y.i)
+      .map((s) => s.id);
+  };
+}
+
+function dot(a: number[], b: number[]): number {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+  return s;
+}
+
+async function evaluate(retriever: Retriever) {
+  const results: Result[] = [];
+  for (const question of questions) {
+    results.push({ question, ranked: await retriever(question.question, chunks) });
+  }
 
   const recallAt = (k: number) =>
     mean(
@@ -157,21 +182,31 @@ function readJsonl<T>(file: string): T[] {
     .map((line) => JSON.parse(line) as T);
 }
 
-const { results, recallAt, mrr } = evaluate(bm25);
+const retrievers: [string, Retriever][] = [
+  ['BM25', bm25],
+  [`naive RAG (${EMBEDDING_MODEL}, cosine)`, await naiveRagRetriever()],
+];
 
-console.log(`Corpus: ${chunks.length} chunks. Questions: ${questions.length}. Retriever: BM25.\n`);
-for (const k of KS) console.log(`recall@${k}: ${recallAt(k).toFixed(3)}`);
-console.log(`MRR:      ${mrr.toFixed(3)}\n`);
+for (const [name, retriever] of retrievers) {
+  const { results, recallAt, mrr } = await evaluate(retriever);
 
-console.log('Questions where a relevant chunk is not in the top 3:');
-for (const { question, ranked } of results) {
-  const found = question.relevant.map((id) => ranked.indexOf(id) + 1).filter((r) => r > 0);
-  const best = found.length ? Math.min(...found) : 0;
-  if (best === 0 || best > 3) {
-    const top3 = ranked.slice(0, 3).join(', ');
-    console.log(
-      `  ${question.id} "${question.question}" wanted [${question.relevant.join(', ')}] got top3 [${top3}]` +
-        (best === 0 ? ' (never returned)' : ` (first hit at rank ${best})`),
-    );
+  console.log(
+    `Corpus: ${chunks.length} chunks. Questions: ${questions.length}. Retriever: ${name}.\n`,
+  );
+  for (const k of KS) console.log(`recall@${k}: ${recallAt(k).toFixed(3)}`);
+  console.log(`MRR:      ${mrr.toFixed(3)}\n`);
+
+  console.log('Questions where a relevant chunk is not in the top 3:');
+  for (const { question, ranked } of results) {
+    const found = question.relevant.map((id) => ranked.indexOf(id) + 1).filter((r) => r > 0);
+    const best = found.length ? Math.min(...found) : 0;
+    if (best === 0 || best > 3) {
+      const top3 = ranked.slice(0, 3).join(', ');
+      console.log(
+        `  ${question.id} "${question.question}" wanted [${question.relevant.join(', ')}] got top3 [${top3}]` +
+          (best === 0 ? ' (never returned)' : ` (first hit at rank ${best})`),
+      );
+    }
   }
+  console.log('');
 }
