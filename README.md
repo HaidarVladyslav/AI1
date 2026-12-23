@@ -26,7 +26,7 @@ cd web && npm start
 cd api && npm run eval
 ```
 
-Default model is `claude-haiku-5-5`. On the 28-ticket golden set it matches or beats
+Default model is `claude-haiku-5-5`. On the first 20 golden tickets it matched or beat
 `claude-opus-5-5` at about 1/42 of the cost (see the eval log in `NOTES.md`). To compare, set
 `ANTHROPIC_MODEL=claude-opus-5-5` in `api/.env` (or for one run:
 `ANTHROPIC_MODEL=claude-opus-5-5 npx tsx evals/run-evals.ts`).
