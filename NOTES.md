@@ -4,6 +4,39 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2026-12-23 (Week 3): retriever decision on 90 questions
+
+### Decision
+
+Naive RAG (`Xenova/bge-small-en-v1.5`, cosine) is the retriever. Hybrid (BM25 + naive RAG, RRF k=60) stays in the eval for comparison but is not the default.
+
+### What changed since the last entry
+
+- Chunks now start with their heading path (e.g. `Billing > Refunds.`). Merged in PR #5. Hybrid moved from 50-question numbers to clearly ahead, which is why it looked like the winner then.
+- Reranker (`Xenova/bge-reranker-base`, top 10 of hybrid) was worse on both the old and the new corpus. Dropped both times; no reranker in the code.
+- Eval grown from 50 to 90 questions (q51–q90): paraphrases, single-chunk questions for all 29 chunks, and multi-chunk questions. The earlier hybrid lead did not hold on the bigger set.
+
+### Results (90 questions, 29 chunks)
+
+| Retriever                  | recall@1 | recall@3 | recall@5 | MRR   |
+| -------------------------- | -------- | -------- | -------- | ----- |
+| BM25                       | 0.699    | 0.865    | 0.926    | 0.890 |
+| naive RAG (bge-small, cos) | 0.816    | 0.922    | 0.980    | 0.971 |
+| hybrid (BM25 + RRF)        | 0.755    | 0.943    | 0.969    | 0.942 |
+
+### Why naive RAG
+
+- recall@1 and MRR decide it: they measure whether the right chunk is first, and naive RAG leads by about 6 points on recall@1 and 3 on MRR.
+- The hybrid's only win is recall@3 (+0.021, about two questions out of 90), which is within noise.
+
+### Caveats
+
+- I wrote the corpus, the questions and all labels by hand. The 40 new labels have not been reviewed by anyone else.
+- 90 questions is still a small set. The recall@1 gap is large enough to trust, but small differences elsewhere are not.
+- The decision lives in this file only: nothing in the code selects a retriever yet.
+
+---
+
 ## 2026-12-23 (Week 3): naive RAG, first measurement
 
 ### What I built
