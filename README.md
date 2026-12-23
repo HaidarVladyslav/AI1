@@ -66,7 +66,7 @@ Default model is `claude-haiku-5-5`. On the first 20 golden tickets it matched o
 - [x] Exercise: `save_ticket` tool with a manual loop and approval (`save-ticket.tool.ts`)
 - [x] Same with `client.beta.messages.toolRunner` + `betaZodTool`; write down the differences
 - [x] Set up Langfuse (cloud free tier is easiest; self-hosting needs its own compose stack) and send traces
-- [ ] Done when: streaming + cancel work, bad output never reaches the UI, tool runs only after approval, evals print a score, every call logs cost
+- [x] Done when: streaming + cancel work, bad output never reaches the UI, tool runs only after approval, evals print a score, every call logs cost (bad output is covered by unit tests only, see `NOTES.md`)
 
 ### Weeks 3-5 - Production RAG
 
