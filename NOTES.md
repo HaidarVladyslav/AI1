@@ -26,6 +26,11 @@ Misses below rank 3: q02 (refund, rank 4), q03 (upgrade proration, rank 4), q08 
 - 32 questions: one question moves recall@1 by about 3 points. Treat small differences as noise.
 - BM25 is deterministic, so this is one run.
 
+### Update: 50 questions
+
+- Questions q33–q50 were added (multi-part, some needing two chunks). Scores on all 50: recall@1 0.662, recall@3 0.780, recall@5 0.900, MRR 0.886. recall@5 is no longer 1.0 because some multi-part questions need a chunk that BM25 ranks low.
+- Label fixes: q41 ("self-serve snapshot") was labelled d2 and d4; d4 says backups are not customer-restorable, so it is now d2 only. q48 (encryption of exports and backups) now includes d4.
+
 ---
 
 ## 2026-12-23 (Week 3): tickets from memory to Postgres

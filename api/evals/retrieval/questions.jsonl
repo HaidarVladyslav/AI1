@@ -30,3 +30,21 @@
 {"id":"q30","question":"Who can see a record of role changes and exports from last year?","relevant":["x3"]}
 {"id":"q31","question":"If we cancel, can we export everything first, and how long is it kept after cancelling?","relevant":["d1","d3"]}
 {"id":"q32","question":"Is there an audit trail and single sign-on on the same plan?","relevant":["x3","a5"]}
+{"id":"q33","question":"I want to pay with a different card before my next retry happens—where do I swap it and will my workspace stay open?","relevant":["b4"]}
+{"id":"q34","question":"If we downgrade or upgrade mid-cycle, how does billing work, and can we still get a refund if we cancel an annual plan?","relevant":["b2","b3"]}
+{"id":"q35","question":"We're a German company moving to the Team plan—how much per seat and how does VAT work?","relevant":["b1","b5"]}
+{"id":"q36","question":"I enabled 2FA but never saved my recovery codes and now my phone is gone. What are my options?","relevant":["a2","a3"]}
+{"id":"q37","question":"Does deleting my personal account wipe the edits I made inside our company workspace?","relevant":["a4","s4"]}
+{"id":"q38","question":"Can I use SSO if we're also required to store our workspace data in the EU?","relevant":["a5","x1"]}
+{"id":"q39","question":"Before I permanently delete my account, how can I pull a copy of all my pages?","relevant":["a4","d1"]}
+{"id":"q40","question":"I accidentally trashed a shared page that had a public link. Can I restore it, and should I revoke the link too?","relevant":["d2","s2"]}
+{"id":"q41","question":"Is there a self-serve snapshot feature if someone deletes a page by mistake?","relevant":["d2"]}
+{"id":"q42","question":"If an Editor shares a page with an external freelancer, can that contractor edit it or just read it?","relevant":["s1","s3"]}
+{"id":"q43","question":"We offboarded an employee last week—how do I check who changed their role and confirm their notes stayed?","relevant":["s4","x3"]}
+{"id":"q44","question":"To wire up Slack alerts and our custom script, where do I generate credentials and what should I do if we hit rate limits?","relevant":["i1","i2","i3"]}
+{"id":"q45","question":"Our endpoint timed out during a big import—will webhooks retry, and why isn't search showing the new pages yet?","relevant":["i4","t4"]}
+{"id":"q46","question":"My mobile app keeps crashing when I'm offline on a commute and sync is stuck on Waiting.","relevant":["t1","t2"]}
+{"id":"q47","question":"After importing a massive batch of pages, images are blank boxes and search returns zero results.","relevant":["t3","t4"]}
+{"id":"q48","question":"Are our exports and backups encrypted, and where are they hosted for European customers?","relevant":["x1","x2","d1","d4"]}
+{"id":"q49","question":"Which document covers getting locked out of 2FA versus a regular expired password reset?","relevant":["a1","a3"]}
+{"id":"q50","question":"Do we get encryption at rest, EU residency, and role-change logs together?","relevant":["x1","x2","x3"]}

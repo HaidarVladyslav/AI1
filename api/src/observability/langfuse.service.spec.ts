@@ -1,30 +1,20 @@
 import type { ConfigService } from '@nestjs/config';
-import { LangfuseSpanProcessor } from '@langfuse/otel';
-import { startObservation } from '@langfuse/tracing';
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
+import type { LangfuseSdk } from './langfuse.sdk.js';
 import { LangfuseService } from './langfuse.service.js';
 
-const mocks = vi.hoisted(() => ({
-  end: vi.fn(),
-  register: vi.fn(),
-  shutdown: vi.fn(async () => {}),
-}));
-
-vi.mock('@langfuse/tracing', () => ({
-  startObservation: vi.fn(() => ({ end: mocks.end })),
-}));
-
-vi.mock('@langfuse/otel', () => ({
-  LangfuseSpanProcessor: vi.fn(function FakeProcessor() {
-    return {};
-  }),
-}));
-
-vi.mock('@opentelemetry/sdk-trace-node', () => ({
-  NodeTracerProvider: vi.fn(function FakeProvider() {
-    return { register: mocks.register, shutdown: mocks.shutdown };
-  }),
-}));
+/**
+ * A fake SDK passed straight into the service. No vi.mock: mocking the Langfuse packages depended
+ * on the project's folder path (a '+' in it broke the mocks), and the seam makes it unnecessary.
+ */
+function fakeSdk() {
+  const end = vi.fn();
+  const shutdown = vi.fn(async () => {});
+  const sdk = {
+    startTracing: vi.fn(() => ({ shutdown })),
+    startGeneration: vi.fn((_name: string, _attributes: unknown, _options: unknown) => ({ end })),
+  };
+  return { sdk: sdk as LangfuseSdk & typeof sdk, end, shutdown };
+}
 
 function config(values: Record<string, string>): ConfigService {
   return { get: (key: string) => values[key] } as unknown as ConfigService;
@@ -39,74 +29,79 @@ const record = {
 };
 
 describe('LangfuseService', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('is off and sends nothing without both keys', () => {
-    const service = new LangfuseService(config({ LANGFUSE_PUBLIC_KEY: 'pk' }));
+    const { sdk } = fakeSdk();
+    const service = new LangfuseService(config({ LANGFUSE_PUBLIC_KEY: 'pk' }), sdk);
 
     service.recordGeneration(record);
 
     expect(service.enabled).toBe(false);
-    expect(NodeTracerProvider).not.toHaveBeenCalled();
-    expect(startObservation).not.toHaveBeenCalled();
+    expect(sdk.startTracing).not.toHaveBeenCalled();
+    expect(sdk.startGeneration).not.toHaveBeenCalled();
   });
 
-  it('registers the tracer provider with the Langfuse processor when keys are set', () => {
+  it('starts tracing with the keys and base URL when both keys are set', () => {
+    const { sdk } = fakeSdk();
     const service = new LangfuseService(
       config({
         LANGFUSE_PUBLIC_KEY: 'pk',
         LANGFUSE_SECRET_KEY: 'sk',
         LANGFUSE_BASE_URL: 'https://x',
       }),
+      sdk,
     );
 
     expect(service.enabled).toBe(true);
-    expect(LangfuseSpanProcessor).toHaveBeenCalledWith({
+    expect(sdk.startTracing).toHaveBeenCalledOnce();
+    expect(sdk.startTracing).toHaveBeenCalledWith({
       publicKey: 'pk',
       secretKey: 'sk',
       baseUrl: 'https://x',
     });
-    expect(mocks.register).toHaveBeenCalledOnce();
   });
 
   it('records one generation with the model, timing and token usage', () => {
+    const { sdk, end } = fakeSdk();
     const service = new LangfuseService(
       config({ LANGFUSE_PUBLIC_KEY: 'pk', LANGFUSE_SECRET_KEY: 'sk' }),
+      sdk,
     );
 
     service.recordGeneration(record);
 
-    expect(startObservation).toHaveBeenCalledWith(
+    expect(sdk.startGeneration).toHaveBeenCalledWith(
       'tickets.analyze',
       {
         model: 'claude-haiku-5-5',
         usageDetails: { input: 500, output: 120, cache_read_input_tokens: 0 },
       },
-      { asType: 'generation', startTime: new Date(1_000) },
+      { startTime: new Date(1_000) },
     );
-    expect(mocks.end).toHaveBeenCalledWith(new Date(2_500));
+    expect(end).toHaveBeenCalledWith(new Date(2_500));
   });
 
   it('never throws into the request when the SDK fails', () => {
-    vi.mocked(startObservation).mockImplementationOnce(() => {
+    const { sdk } = fakeSdk();
+    sdk.startGeneration.mockImplementationOnce(() => {
       throw new Error('network down');
     });
     const service = new LangfuseService(
       config({ LANGFUSE_PUBLIC_KEY: 'pk', LANGFUSE_SECRET_KEY: 'sk' }),
+      sdk,
     );
 
     expect(() => service.recordGeneration(record)).not.toThrow();
   });
 
   it('shuts the provider down, which sends what is queued, on app shutdown', async () => {
+    const { sdk, shutdown } = fakeSdk();
     const service = new LangfuseService(
       config({ LANGFUSE_PUBLIC_KEY: 'pk', LANGFUSE_SECRET_KEY: 'sk' }),
+      sdk,
     );
 
     await service.onModuleDestroy();
 
-    expect(mocks.shutdown).toHaveBeenCalledOnce();
+    expect(shutdown).toHaveBeenCalledOnce();
   });
 });
