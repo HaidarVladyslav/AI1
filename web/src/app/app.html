@@ -60,16 +60,42 @@
           {{ u.costUsd === null ? 'cost n/a' : '$' + u.costUsd.toFixed(5) }}
         </p>
       }
-      @if (analysis()) {
-        <div class="actions">
-          @if (isSaved()) {
-            <span>Saved ✓</span>
-          } @else {
-            <button (click)="confirmSave()">Confirm &amp; save ticket</button>
-          }
-        </div>
+    </section>
+  }
+
+  @if (proposal(); as p) {
+    <section class="panel proposal">
+      <h2>Approve this save?</h2>
+      <p class="muted small">
+        The model proposes saving this ticket. Nothing is stored until you approve.
+      </p>
+      <p>{{ p.summary }}</p>
+      <div class="badges">
+        <span class="badge">{{ p.category }}</span>
+        <span class="badge" [attr.data-priority]="p.priority">{{ p.priority }}</span>
+      </div>
+      <div class="actions">
+        <button (click)="approve()" [disabled]="proposing()">Approve &amp; save</button>
+        <button class="secondary" (click)="reject()" [disabled]="proposing()">Reject</button>
+      </div>
+    </section>
+  } @else if (proposing()) {
+    <section class="panel">
+      <p class="muted">Asking the model to propose a save…</p>
+    </section>
+  }
+
+  @if (decision(); as d) {
+    <section class="panel" [class.error]="d.tone === 'rejected'">
+      <h2>{{ d.message }}</h2>
+      @if (d.reply) {
+        <p class="muted">{{ d.reply }}</p>
       }
     </section>
+  }
+
+  @if (notice()) {
+    <section class="panel notice">{{ notice() }}</section>
   }
 
   @if (saved().length) {

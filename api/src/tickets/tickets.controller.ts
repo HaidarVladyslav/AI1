@@ -1,13 +1,17 @@
-import { Body, Controller, Get, Header, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post } from '@nestjs/common';
 import { TicketAnalyzerService } from './ticket-analyzer.service.js';
 import { AnalyzeTicketBody, SaveTicketBody } from './ticket.schemas.js';
 import { TicketsRepository } from './tickets.repository.js';
+import { ToolCallsService } from './tool-calls.service.js';
+import { ToolRunnerCallsService } from './tool-runner-calls.service.js';
 
 @Controller('tickets')
 export class TicketsController {
   constructor(
     private readonly analyzer: TicketAnalyzerService,
     private readonly tickets: TicketsRepository,
+    private readonly toolCalls: ToolCallsService,
+    private readonly toolRunnerCalls: ToolRunnerCallsService,
   ) {}
 
   /**
@@ -50,6 +54,44 @@ export class TicketsController {
   @Post()
   save(@Body({ schema: SaveTicketBody }) body: SaveTicketBody) {
     return this.tickets.save(body);
+  }
+
+  /** Week 2: ask the model to propose a save_ticket call. Nothing is saved yet. */
+  @Post('tool-calls')
+  proposeToolCall(@Body({ schema: SaveTicketBody }) body: SaveTicketBody) {
+    return this.toolCalls.propose(body.originalText, body.analysis);
+  }
+
+  /** Week 2: the user approved the proposal - run save_ticket and send the tool_result back. */
+  @Post('tool-calls/:id/approve')
+  @HttpCode(200)
+  approveToolCall(@Param('id') id: string) {
+    return this.toolCalls.approve(id);
+  }
+
+  /** Week 2: the user declined the proposal - nothing is saved, the model is told it was declined. */
+  @Post('tool-calls/:id/reject')
+  @HttpCode(200)
+  rejectToolCall(@Param('id') id: string) {
+    return this.toolCalls.reject(id);
+  }
+
+  /** Same flow as tool-calls, but the loop is run by client.beta.messages.toolRunner. */
+  @Post('tool-runner-calls')
+  proposeRunnerToolCall(@Body({ schema: SaveTicketBody }) body: SaveTicketBody) {
+    return this.toolRunnerCalls.propose(body.originalText, body.analysis);
+  }
+
+  @Post('tool-runner-calls/:id/approve')
+  @HttpCode(200)
+  approveRunnerToolCall(@Param('id') id: string) {
+    return this.toolRunnerCalls.approve(id);
+  }
+
+  @Post('tool-runner-calls/:id/reject')
+  @HttpCode(200)
+  rejectRunnerToolCall(@Param('id') id: string) {
+    return this.toolRunnerCalls.reject(id);
   }
 
   @Get()

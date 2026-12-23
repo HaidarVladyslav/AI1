@@ -33,6 +33,15 @@ h2 {
   border-color: #d33;
   color: #d33;
 }
+/* Information, not a failure: e.g. an analysis the user cancelled. */
+.panel.notice {
+  color: var(--muted);
+  border-style: dashed;
+}
+/* The save the model proposed, waiting for the user. */
+.panel.proposal {
+  border-color: var(--accent);
+}
 
 label {
   display: block;
