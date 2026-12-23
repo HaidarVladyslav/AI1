@@ -92,7 +92,7 @@ function tokenize(text: string): string[] {
 }
 
 /** BM25 (k1 = 1.5, b = 0.75) over the chunk text. Ties keep the corpus order. */
-const bm25: Retriever = (query, docs) => {
+const bm25 = (query: string, docs: Chunk[]): string[] => {
   const k1 = 1.5;
   const b = 0.75;
   const tokenized = docs.map((d) => tokenize(d.text));
@@ -129,7 +129,7 @@ interface Result {
  * Naive RAG: embed every chunk once, embed the question, rank by cosine similarity.
  * Vectors come out normalised, so the dot product is the cosine.
  */
-async function naiveRagRetriever(): Promise<Retriever> {
+async function naiveRagRetriever(): Promise<(query: string, docs: Chunk[]) => Promise<string[]>> {
   const passageVectors = new Map<string, number[]>();
   const vectors = await embedPassages(chunks.map((c) => c.text));
   chunks.forEach((c, i) => passageVectors.set(c.id, vectors[i]));
@@ -147,6 +147,25 @@ function dot(a: number[], b: number[]): number {
   let s = 0;
   for (let i = 0; i < a.length; i++) s += a[i] * b[i];
   return s;
+}
+
+/**
+ * Hybrid: run BM25 and naive RAG, then merge the two rankings with Reciprocal Rank Fusion.
+ * Each list adds 1 / (RRF_K + rank) per chunk, so only ranks matter, not the scores (which
+ * aren't on the same scale). k = 60 is the usual default from the original RRF paper.
+ */
+const RRF_K = 60;
+
+async function hybridRetriever(): Promise<Retriever> {
+  const dense = await naiveRagRetriever();
+  return async (query, docs) => {
+    const fused = new Map<string, number>();
+    for (const ranked of [bm25(query, docs), await dense(query, docs)]) {
+      ranked.forEach((id, rank) => fused.set(id, (fused.get(id) ?? 0) + 1 / (RRF_K + rank + 1)));
+    }
+    // Map keeps insertion order and sort is stable, so ties keep BM25 order.
+    return [...fused.entries()].sort((x, y) => y[1] - x[1]).map(([id]) => id);
+  };
 }
 
 async function evaluate(retriever: Retriever) {
@@ -185,6 +204,7 @@ function readJsonl<T>(file: string): T[] {
 const retrievers: [string, Retriever][] = [
   ['BM25', bm25],
   [`naive RAG (${EMBEDDING_MODEL}, cosine)`, await naiveRagRetriever()],
+  [`hybrid (BM25 + naive RAG, RRF k=${RRF_K})`, await hybridRetriever()],
 ];
 
 for (const [name, retriever] of retrievers) {
