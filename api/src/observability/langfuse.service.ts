@@ -1,8 +1,6 @@
-import { LangfuseSpanProcessor } from '@langfuse/otel';
-import { startObservation } from '@langfuse/tracing';
-import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
+import { LANGFUSE_SDK, type LangfuseSdk, realLangfuseSdk } from './langfuse.sdk.js';
 
 export interface GenerationRecord {
   /** The route, e.g. tickets.analyze */
@@ -25,23 +23,24 @@ export interface GenerationRecord {
 @Injectable()
 export class LangfuseService implements OnModuleDestroy {
   private readonly logger = new Logger('Langfuse');
-  private readonly provider: NodeTracerProvider | null;
+  private readonly shutdownTracing: (() => Promise<void>) | null;
 
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    @Inject(LANGFUSE_SDK) private readonly sdk: LangfuseSdk = realLangfuseSdk,
+  ) {
     const publicKey = config.get<string>('LANGFUSE_PUBLIC_KEY');
     const secretKey = config.get<string>('LANGFUSE_SECRET_KEY');
     if (publicKey && secretKey) {
-      const processor = new LangfuseSpanProcessor({
+      const tracing = this.sdk.startTracing({
         publicKey,
         secretKey,
         baseUrl: config.get<string>('LANGFUSE_BASE_URL') || undefined,
       });
-      // startObservation() reports to the globally registered provider, so register it once here.
-      this.provider = new NodeTracerProvider({ spanProcessors: [processor] });
-      this.provider.register();
+      this.shutdownTracing = tracing.shutdown;
       this.logger.log('tracing on');
     } else {
-      this.provider = null;
+      this.shutdownTracing = null;
       this.logger.log(
         'tracing off (set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY to turn it on)',
       );
@@ -49,13 +48,13 @@ export class LangfuseService implements OnModuleDestroy {
   }
 
   get enabled(): boolean {
-    return this.provider !== null;
+    return this.shutdownTracing !== null;
   }
 
   recordGeneration(record: GenerationRecord): void {
-    if (!this.provider) return;
+    if (!this.shutdownTracing) return;
     try {
-      const generation = startObservation(
+      const generation = this.sdk.startGeneration(
         record.name,
         {
           model: record.model,
@@ -65,7 +64,7 @@ export class LangfuseService implements OnModuleDestroy {
             cache_read_input_tokens: record.usage.cache_read_input_tokens ?? 0,
           },
         },
-        { asType: 'generation', startTime: new Date(record.startedAt) },
+        { startTime: new Date(record.startedAt) },
       );
       generation.end(new Date(record.endedAt));
     } catch (err) {
@@ -75,6 +74,6 @@ export class LangfuseService implements OnModuleDestroy {
 
   /** Sends whatever is still queued when the app shuts down. */
   async onModuleDestroy(): Promise<void> {
-    await this.provider?.shutdown();
+    await this.shutdownTracing?.();
   }
 }

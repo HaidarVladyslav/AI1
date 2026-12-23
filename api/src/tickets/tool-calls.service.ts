@@ -9,6 +9,7 @@ import {
   type ToolProposal,
 } from './save-ticket.tool.js';
 import type { TicketAnalysis } from './ticket.schemas.js';
+import { PendingToolCallsStore } from './pending-tool-calls.store.js';
 import { type SavedTicket, TicketsRepository } from './tickets.repository.js';
 
 export interface ApproveResult {
@@ -28,6 +29,7 @@ export class ToolCallsService {
   constructor(
     private readonly llm: LlmService,
     private readonly tickets: TicketsRepository,
+    private readonly pendingStore: PendingToolCallsStore,
   ) {}
 
   /** Asks the model for a save_ticket proposal and stores it as pending. */
@@ -40,7 +42,7 @@ export class ToolCallsService {
     );
     if (proposal.type !== 'tool_proposal') return proposal;
 
-    const stored = this.tickets.savePending({
+    const stored = this.pendingStore.savePending({
       toolUseId: proposal.toolUseId,
       input: proposal.input,
       originalText,
@@ -55,10 +57,10 @@ export class ToolCallsService {
    * The ticket is saved before the follow-up call, so a failed follow-up does not lose it.
    */
   async approve(id: string): Promise<ApproveResult> {
-    const pending = this.tickets.takePending(id);
+    const pending = this.pendingStore.takePending(id);
     if (!pending) throw new NotFoundException(`No pending tool call with id ${id}`);
 
-    const ticket = this.tickets.saveApproved(pending);
+    const ticket = await this.tickets.saveApproved(pending);
 
     const reply = await this.continueConversation(
       pending.messages,
@@ -73,7 +75,7 @@ export class ToolCallsService {
    * conversation stays valid and it can respond to the decline.
    */
   async reject(id: string): Promise<{ reply: string | null }> {
-    const pending = this.tickets.takePending(id);
+    const pending = this.pendingStore.takePending(id);
     if (!pending) throw new NotFoundException(`No pending tool call with id ${id}`);
 
     const reply = await this.continueConversation(
