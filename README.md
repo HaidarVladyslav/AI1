@@ -71,8 +71,11 @@ Default model is `claude-haiku-5-5`. On the first 20 golden tickets it matched o
 ### Weeks 3-5 - Production RAG
 
 - [x] `docker compose up -d`; tickets move from memory to Postgres (Drizzle, `api/src/tickets/tickets.repository.ts`; pending tool calls stay in memory)
-- [x] Retrieval eval set first (32 questions with the chunks that should come back): recall@k, MRR. BM25 baseline: recall@3 0.844, MRR 0.866 (`npm run eval:retrieval`, see `NOTES.md`)
-- [ ] Naive RAG, measure; then structure-aware chunking, hybrid search (pgvector + full-text, RRF), reranking, measuring each step
+- [x] Retrieval eval set first (90 questions with the chunks that should come back): recall@k, MRR (`npm run eval:retrieval`, see `NOTES.md`)
+- [x] Naive RAG, measured: recall@1 0.816, MRR 0.971 on the 90 questions. Chosen over the hybrid (recall@1 0.755, MRR 0.942)
+- [x] Reranking tried with a local cross-encoder on the hybrid top 10: worse on both corpora, dropped (`NOTES.md`)
+- [x] `POST /api/answers`: retrieves the top sections with naive RAG and answers with `[id]` citations (`npm run eval:answers`: 20 cases)
+- [ ] Structure-aware chunking on the real help-center documents (the repo only has the section chunks, with heading prefixes); hybrid search in pgvector + full-text (RRF)
 - [ ] Ingestion as a BullMQ job with content hashing; permission filtering before retrieval; citations in the UI
 
 ### Weeks 6-8 - Workflows, then agents

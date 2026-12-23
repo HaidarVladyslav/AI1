@@ -25,7 +25,8 @@
     "format:check": "prettier --check .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "eval:retrieval": "tsx evals/retrieval/score.ts"
+    "eval:retrieval": "tsx evals/retrieval/score.ts",
+    "eval:answers": "tsx evals/answers/run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

@@ -11,7 +11,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EMBEDDING_MODEL, embedPassages, embedQuery } from './embed.js';
+import { HELP_CHUNKS } from '../../src/rag/help-corpus.js';
+import { EMBEDDING_MODEL, embedPassages, embedQuery } from '../../src/rag/embeddings.js';
 
 interface Chunk {
   id: string;
@@ -28,7 +29,7 @@ type Retriever = (query: string, chunks: Chunk[]) => string[] | Promise<string[]
 const KS = [1, 3, 5] as const;
 const dir = import.meta.dirname;
 
-const chunks = readJsonl<Chunk>(join(dir, 'chunks.jsonl'));
+const chunks: Chunk[] = [...HELP_CHUNKS];
 const questions = readJsonl<Question>(join(dir, 'questions.jsonl'));
 
 // Fail fast if a label points at a chunk that doesn't exist: the score would be meaningless.

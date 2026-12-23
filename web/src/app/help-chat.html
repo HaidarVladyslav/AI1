@@ -1,0 +1,100 @@
+<button
+  type="button"
+  class="launcher"
+  aria-controls="help-chat"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="open() ? 'Close help center' : 'Open help center'"
+  (click)="toggle()"
+>
+  @if (open()) {
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+  } @else {
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 5h16v11H9l-5 4V5z" />
+    </svg>
+  }
+</button>
+
+@if (open()) {
+  <section id="help-chat" class="chat" role="dialog" aria-label="Help center">
+    <header>
+      <strong>Help center</strong>
+      <button type="button" class="close" aria-label="Close" (click)="close()">×</button>
+    </header>
+
+    <div class="log" #log aria-live="polite">
+      @if (!turns().length) {
+        <p class="muted intro">
+          Ask a question about the product. Answers come only from the help center.
+        </p>
+      }
+
+      @for (turn of turns(); track $index) {
+        <div class="question">{{ turn.question }}</div>
+
+        <div class="answer">
+          @if (turn.error) {
+            <p class="error">{{ turn.error }}</p>
+          } @else {
+            <p class="text">{{ turn.result?.answer ?? turn.answer }}</p>
+          }
+
+          @if (turn.status === 'streaming') {
+            <span class="muted small">Answering…</span>
+          }
+          @if (turn.status === 'stopped') {
+            <span class="muted small">Stopped. The answer may be incomplete.</span>
+          }
+
+          @if (turn.result; as r) {
+            @let parts = splitSources(r);
+            @if (!parts.cited.length) {
+              <p class="muted small">
+                No help-center section answers this. Try rephrasing, or contact support.
+              </p>
+            }
+            @if (r.sources.length) {
+              <details>
+                <summary>Sections ({{ parts.cited.length }} cited)</summary>
+                <ul>
+                  @for (src of parts.cited; track src.id) {
+                    <li class="cited">
+                      <span class="badge">{{ src.id }}</span>
+                      <strong>{{ src.doc }}</strong>
+                      <p>{{ src.text }}</p>
+                    </li>
+                  }
+                  @for (src of parts.other; track src.id) {
+                    <li>
+                      <span class="badge">{{ src.id }}</span>
+                      <strong>{{ src.doc }}</strong>
+                      <p>{{ src.text }}</p>
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <form class="compose" (ngSubmit)="ask()">
+      <textarea
+        #input
+        name="draft"
+        rows="2"
+        placeholder="Ask a question"
+        aria-label="Your question"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+        (keydown.enter)="onEnter($event)"
+      ></textarea>
+      @if (busy()) {
+        <button type="button" class="secondary" (click)="stop()">Stop</button>
+      } @else {
+        <button type="submit" [disabled]="!canSend()">Send</button>
+      }
+    </form>
+  </section>
+}
