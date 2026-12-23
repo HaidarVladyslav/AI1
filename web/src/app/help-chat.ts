@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AnswerApi, type AnswerResult, splitSources } from './answer-api';
+import { AnswerApi, type AnswerResult, splitAnswer, splitSources } from './answer-api';
 
 type TurnStatus = 'streaming' | 'done' | 'stopped' | 'error';
 
@@ -20,6 +20,10 @@ interface Turn {
   answer: string;
   result: AnswerResult | null;
   error: string | null;
+  /** Whether this answer's sections list is open. */
+  sectionsOpen: boolean;
+  /** The section a citation marker last pointed at, highlighted in the list. */
+  focusId: string | null;
 }
 
 const MIN_QUESTION = 3;
@@ -38,6 +42,7 @@ export class HelpChat {
   private readonly input = viewChild<ElementRef<HTMLTextAreaElement>>('input');
 
   protected readonly splitSources = splitSources;
+  protected readonly splitAnswer = splitAnswer;
   protected readonly open = signal(false);
   protected readonly turns = signal<Turn[]>([]);
   protected readonly draft = signal('');
@@ -84,7 +89,15 @@ export class HelpChat {
     const index = this.turns().length;
     this.turns.update((list) => [
       ...list,
-      { question, status: 'streaming', answer: '', result: null, error: null },
+      {
+        question,
+        status: 'streaming',
+        answer: '',
+        result: null,
+        error: null,
+        sectionsOpen: false,
+        focusId: null,
+      },
     ]);
     this.draft.set('');
 
@@ -129,6 +142,27 @@ export class HelpChat {
 
   protected stop() {
     this.abort?.abort();
+  }
+
+  /** The ids of the sections the model was shown, in rank order. */
+  protected shownIds(result: AnswerResult): string[] {
+    return result.sources.map((s) => s.id);
+  }
+
+  /** A citation marker was clicked: open the sections list and bring that section into view. */
+  protected showSection(index: number, id: string) {
+    this.patch(index, () => ({ sectionsOpen: true, focusId: id }));
+    // Wait for the list to render, then scroll. Also runs after the effect that scrolls to the end.
+    setTimeout(() => {
+      this.log()
+        ?.nativeElement.querySelector<HTMLElement>(`#src-${index}-${id}`)
+        ?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  /** Keeps the state in step when the reader opens or closes the list by hand. */
+  protected setSectionsOpen(index: number, open: boolean) {
+    this.patch(index, () => ({ sectionsOpen: open }));
   }
 
   private patch(index: number, change: (turn: Turn) => Partial<Turn>) {

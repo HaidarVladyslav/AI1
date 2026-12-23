@@ -104,9 +104,34 @@ header {
   white-space: pre-wrap;
 }
 
+/* A citation marker in the answer. Clicking it opens that section below. */
+.cite {
+  display: inline-block;
+  padding: 0 6px;
+  margin: 0 1px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  cursor: pointer;
+  &:hover,
+  &:focus-visible {
+    background: var(--accent);
+    color: #fff;
+  }
+}
+
 .error {
   margin: 0;
   color: #d33;
+}
+
+/* The section a citation marker just pointed at. */
+details li.focused {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .muted {

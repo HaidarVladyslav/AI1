@@ -29,14 +29,31 @@
         </p>
       }
 
-      @for (turn of turns(); track $index) {
+      @for (turn of turns(); track $index; let i = $index) {
         <div class="question">{{ turn.question }}</div>
 
         <div class="answer">
           @if (turn.error) {
             <p class="error">{{ turn.error }}</p>
+          } @else if (turn.result; as r) {
+            <p class="text">
+              @for (part of splitAnswer(r.answer, shownIds(r)); track $index) {
+                @if (part.kind === 'cite') {
+                  <button
+                    type="button"
+                    class="cite"
+                    [attr.aria-label]="'Show section ' + part.id"
+                    (click)="showSection(i, part.id)"
+                  >
+                    {{ part.id }}
+                  </button>
+                } @else {
+                  <span>{{ part.text }}</span>
+                }
+              }
+            </p>
           } @else {
-            <p class="text">{{ turn.result?.answer ?? turn.answer }}</p>
+            <p class="text">{{ turn.answer }}</p>
           }
 
           @if (turn.status === 'streaming') {
@@ -54,18 +71,25 @@
               </p>
             }
             @if (r.sources.length) {
-              <details>
+              <details
+                [open]="turn.sectionsOpen"
+                (toggle)="setSectionsOpen(i, $any($event.target).open)"
+              >
                 <summary>Sections ({{ parts.cited.length }} cited)</summary>
                 <ul>
                   @for (src of parts.cited; track src.id) {
-                    <li class="cited">
+                    <li
+                      class="cited"
+                      [id]="'src-' + i + '-' + src.id"
+                      [class.focused]="turn.focusId === src.id"
+                    >
                       <span class="badge">{{ src.id }}</span>
                       <strong>{{ src.doc }}</strong>
                       <p>{{ src.text }}</p>
                     </li>
                   }
                   @for (src of parts.other; track src.id) {
-                    <li>
+                    <li [id]="'src-' + i + '-' + src.id" [class.focused]="turn.focusId === src.id">
                       <span class="badge">{{ src.id }}</span>
                       <strong>{{ src.doc }}</strong>
                       <p>{{ src.text }}</p>
