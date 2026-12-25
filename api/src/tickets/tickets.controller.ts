@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Post,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { StaffGuard } from '../auth/staff.guard.js';
 import type { Response } from 'express';
 import { TicketAnalyzerService } from './ticket-analyzer.service.js';
 import { AnalyzeTicketBody, SaveTicketBody } from './ticket.schemas.js';
@@ -6,6 +17,7 @@ import { TicketsRepository } from './tickets.repository.js';
 import { ToolCallsService } from './tool-calls.service.js';
 import { ToolRunnerCallsService } from './tool-runner-calls.service.js';
 
+@UseGuards(StaffGuard)
 @Controller('tickets')
 export class TicketsController {
   constructor(
