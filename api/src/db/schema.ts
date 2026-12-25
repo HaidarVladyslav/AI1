@@ -1,6 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { customType, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import type { TicketAnalysis } from '../tickets/ticket.schemas.js';
+
+/** pgvector column. The driver sends and reads vectors as text: "[0.1,0.2,...]". */
+export const vector384 = customType<{ data: number[]; driverData: string }>({
+  dataType: () => 'vector(384)',
+  toDriver: (value) => `[${value.join(',')}]`,
+  fromDriver: (value) => JSON.parse(value) as number[],
+});
 
 export const tickets = pgTable('tickets', {
   id: uuid()
@@ -13,4 +20,17 @@ export const tickets = pgTable('tickets', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const schema = { tickets };
+/**
+ * One row per help-center section. `file` is the document it came from, so a changed document can
+ * replace its own rows. `content_hash` lets an unchanged section skip re-embedding.
+ */
+export const helpChunks = pgTable('help_chunks', {
+  id: text().primaryKey(),
+  file: text().notNull(),
+  doc: text().notNull(),
+  text: text().notNull(),
+  contentHash: text('content_hash').notNull(),
+  embedding: vector384('embedding').notNull(),
+});
+
+export const schema = { tickets, helpChunks };
