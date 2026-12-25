@@ -14,6 +14,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import { AnswersService, TOP_K } from '../../src/answers/answers.service.js';
 import type { AnswerEvent } from '../../src/answers/answers.schemas.js';
 import type { LlmService } from '../../src/llm/llm.service.js';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+import { relations } from '../../src/db/relations.js';
+import { HelpChunkStore } from '../../src/rag/help-chunk.store.js';
 import { HelpRetriever } from '../../src/rag/help-retriever.service.js';
 
 interface Case {
@@ -46,7 +50,10 @@ const llm = {
   model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
   recordUsage: () => undefined,
 } as unknown as LlmService;
-const service = new AnswersService(llm, new HelpRetriever());
+// The retriever reads the Postgres index, so run `npm run ingest:help` (and the API worker) first.
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const store = new HelpChunkStore(drizzle({ client: pool, relations }));
+const service = new AnswersService(llm, new HelpRetriever(store));
 
 async function run(question: string) {
   const events: AnswerEvent[] = [];
@@ -109,4 +116,5 @@ console.log(`retrieval hit: ${retrievedHits}/${answerCases}`);
 console.log(`citation hit:  ${citedHits}/${answerCases}`);
 console.log(`facts present: ${factHits}/${answerCases}`);
 console.log(`refusals correct: ${refusalsCorrect}/${refusalsScored}`);
+await pool.end();
 process.exitCode = failures === 0 ? 0 : 1;

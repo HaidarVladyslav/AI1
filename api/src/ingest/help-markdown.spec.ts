@@ -1,0 +1,51 @@
+import { parseHelpMarkdown } from './help-markdown.js';
+import { loadHelpDocuments } from './help-source.js';
+
+describe('parseHelpMarkdown', () => {
+  it('builds the chunk text as "<area> > <section>. <body>"', () => {
+    const chunks = parseHelpMarkdown(
+      [
+        '# Billing',
+        '',
+        '<!-- id: b9, doc: billing/example -->',
+        '## Changing plans',
+        '',
+        'Upgrades take effect now.',
+        '',
+      ].join('\n'),
+    );
+
+    expect(chunks).toEqual([
+      {
+        id: 'b9',
+        doc: 'billing/example',
+        text: 'Billing > Changing plans. Upgrades take effect now.',
+      },
+    ]);
+  });
+
+  it('refuses a section that has no id comment', () => {
+    expect(() => parseHelpMarkdown('# Billing\n\n## Plans\n\nText.\n')).toThrow(/no id comment/);
+  });
+
+  it('refuses a document without an area heading', () => {
+    expect(() => parseHelpMarkdown('## Plans\n')).toThrow(/Area/);
+  });
+});
+
+describe('help documents', () => {
+  it('has the 37 sections the eval labels point at', () => {
+    const ids = loadHelpDocuments()
+      .flatMap((d) => d.chunks.map((c) => c.id))
+      .sort();
+
+    expect(ids).toHaveLength(37);
+    expect(ids).toEqual(expect.arrayContaining(['b1', 'p8', 'x3']));
+  });
+
+  it('have unique ids across all files', () => {
+    const ids = loadHelpDocuments().flatMap((d) => d.chunks.map((c) => c.id));
+
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});

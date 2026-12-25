@@ -26,13 +26,15 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "eval:retrieval": "tsx evals/retrieval/score.ts",
-    "eval:answers": "tsx evals/answers/run.ts"
+    "eval:answers": "tsx evals/answers/run.ts",
+    "ingest:help": "tsx src/ingest/enqueue-help.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
     "@huggingface/transformers": "^4.3.2",
     "@langfuse/otel": "^6.2.0",
     "@langfuse/tracing": "^6.2.0",
+    "@nestjs/bullmq": "^12.1.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",
@@ -44,7 +46,9 @@
     "@opentelemetry/otlp-exporter-base": "^0.223.3",
     "@opentelemetry/sdk-trace-base": "^2.12.2",
     "@opentelemetry/sdk-trace-node": "^2.12.2",
+    "bullmq": "^6.9.1",
     "drizzle-orm": "^1.0.0-rc.6",
+    "ioredis": "^6.2.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
