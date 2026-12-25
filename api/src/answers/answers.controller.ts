@@ -1,6 +1,6 @@
 import { Body, Controller, Header, HttpCode, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { AnswersService } from './answers.service.js';
+import { AnswersService, PUBLIC_AUDIENCES } from './answers.service.js';
 import { AnswerBody } from './answers.schemas.js';
 
 @Controller('answers')
@@ -20,7 +20,9 @@ export class AnswersController {
     res?.on('close', () => {
       if (!res.writableFinished) abort.abort();
     });
-    const events = this.answers.ask(body.question, abort.signal);
+    // No sign-in yet, so every caller is anonymous and sees public sections only. Once sign-in
+    // exists, the audiences come from the signed-in user here.
+    const events = this.answers.ask(body.question, PUBLIC_AUDIENCES, abort.signal);
     return new ReadableStream<string>({
       async pull(controller) {
         try {

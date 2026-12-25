@@ -4,7 +4,7 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
-## 2025-12-25 (Week 3): ingestion into Postgres, and the first browser check
+## 2026-12-25 (Week 3): ingestion into Postgres, and the first browser check
 
 ### What I built
 

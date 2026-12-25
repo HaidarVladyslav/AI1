@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ae711588-9bbb-4dd2-add5-adcbbf33f269",
+  "prevIds": [
+    "e983fb2b-4efe-4d0b-8930-7140e16a562c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "help_chunks",
+        "audience"
+      ],
+      "writes": [
+        "s|col|public.help_chunks.audience",
+        "n|col|public.help_chunks.audience",
+        "e|col|public.help_chunks.audience"
+      ],
+      "reads": [
+        "n|tbl|public.help_chunks",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "help_chunks",
+        "name": "audience",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'public'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

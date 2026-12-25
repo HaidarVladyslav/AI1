@@ -2,10 +2,14 @@ import Anthropic from '@anthropic-ai/sdk';
 import { Injectable } from '@nestjs/common';
 import { LlmService } from '../llm/llm.service.js';
 import { HelpRetriever, type RetrievedChunk } from '../rag/help-retriever.service.js';
+import type { Audience } from '../ingest/help-markdown.js';
 import type { AnswerEvent } from './answers.schemas.js';
 
 /** How many help-center sections the model sees for one question. */
 export const TOP_K = 4;
+
+/** What an anonymous caller may see. */
+export const PUBLIC_AUDIENCES: readonly Audience[] = ['public'];
 
 // Keep this frozen (no dates, IDs, user data) so it can be prompt-cached later.
 const SYSTEM_PROMPT = `You answer customer questions using a company's help center.
@@ -42,11 +46,16 @@ export class AnswersService {
     private readonly retriever: HelpRetriever,
   ) {}
 
-  async *ask(question: string, signal?: AbortSignal): AsyncGenerator<AnswerEvent, void> {
+  /** `audiences` is who is asking. Only sections those audiences may see are used to answer. */
+  async *ask(
+    question: string,
+    audiences: readonly Audience[],
+    signal?: AbortSignal,
+  ): AsyncGenerator<AnswerEvent, void> {
     const startedAt = Date.now();
     let sources: RetrievedChunk[];
     try {
-      sources = await this.retriever.search(question, TOP_K);
+      sources = await this.retriever.search(question, TOP_K, audiences);
     } catch (err) {
       if (signal?.aborted) return;
       throw err; // embedding failures are server errors, not a bad answer

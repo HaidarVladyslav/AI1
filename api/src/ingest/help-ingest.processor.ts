@@ -42,6 +42,7 @@ export class HelpIngestProcessor extends WorkerHost {
         id: c.id,
         file,
         doc: c.doc,
+        audience: c.audience,
         text: c.text,
         contentHash: c.contentHash,
         embedding: vectors[i],

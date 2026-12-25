@@ -1,0 +1,1 @@
+ALTER TABLE "help_chunks" ADD COLUMN "audience" text DEFAULT 'public' NOT NULL;

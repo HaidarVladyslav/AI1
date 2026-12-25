@@ -28,6 +28,8 @@ export const helpChunks = pgTable('help_chunks', {
   id: text().primaryKey(),
   file: text().notNull(),
   doc: text().notNull(),
+  // 'public' or 'staff'. Searches filter on this before they rank (see HelpChunkStore.search).
+  audience: text().notNull().default('public'),
   text: text().notNull(),
   contentHash: text('content_hash').notNull(),
   embedding: vector384('embedding').notNull(),

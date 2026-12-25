@@ -1,6 +1,10 @@
+/** Who may see a section. Public sections are for everyone; staff sections only for staff. */
+export type Audience = 'public' | 'staff';
+
 export interface HelpChunk {
   id: string;
   doc: string;
+  audience: Audience;
   text: string;
 }
 
@@ -25,27 +29,34 @@ export function parseHelpMarkdown(source: string): HelpChunk[] {
   if (!h1) throw new Error('help document has no "# Area" heading');
 
   const chunks: HelpChunk[] = [];
-  let meta: { id: string; doc: string } | null = null;
-  let section: { title: string; id: string; doc: string; body: string[] } | null = null;
+  let meta: HelpChunk | null = null;
+  let section: { title: string; chunk: HelpChunk; body: string[] } | null = null;
 
   const finish = () => {
     if (!section) return;
     chunks.push({
-      id: section.id,
-      doc: section.doc,
+      ...section.chunk,
       text: `${h1} > ${section.title}. ${section.body.join('\n').trim()}`,
     });
     section = null;
   };
 
   for (const line of lines) {
-    const comment = /^<!--\s*id:\s*(\S+?),\s*doc:\s*(\S+?)\s*-->$/.exec(line.trim());
+    const comment =
+      /^<!--\s*id:\s*(\S+?),\s*doc:\s*(\S+?)(?:,\s*audience:\s*(public|staff))?\s*-->$/.exec(
+        line.trim(),
+      );
     if (comment) {
-      meta = { id: comment[1], doc: comment[2] };
+      meta = {
+        id: comment[1],
+        doc: comment[2],
+        audience: (comment[3] as Audience) ?? 'public',
+        text: '',
+      };
     } else if (line.startsWith('## ')) {
       finish();
       if (!meta) throw new Error(`section "${line.slice(3).trim()}" has no id comment above it`);
-      section = { title: line.slice(3).trim(), id: meta.id, doc: meta.doc, body: [] };
+      section = { title: line.slice(3).trim(), chunk: meta, body: [] };
       meta = null;
     } else if (section) {
       section.body.push(line);

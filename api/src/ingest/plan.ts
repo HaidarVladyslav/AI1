@@ -20,8 +20,11 @@ export interface SyncPlan {
   toDelete: string[];
 }
 
+/** Everything stored about a chunk, except its embedding. A change to any of it is a change. */
 export function hashChunk(chunk: HelpChunk): string {
-  return createHash('sha256').update(`${chunk.doc}\n${chunk.text}`).digest('hex');
+  return createHash('sha256')
+    .update(`${chunk.doc}\n${chunk.audience}\n${chunk.text}`)
+    .digest('hex');
 }
 
 /**

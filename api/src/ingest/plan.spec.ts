@@ -1,6 +1,11 @@
 import { hashChunk, planSync } from './plan.js';
 
-const chunk = (id: string, text = `text of ${id}`) => ({ id, doc: `area/${id}`, text });
+const chunk = (id: string, text = `text of ${id}`) => ({
+  id,
+  doc: `area/${id}`,
+  audience: 'public' as const,
+  text,
+});
 
 describe('planSync', () => {
   it('embeds everything when nothing is stored yet', () => {
@@ -42,10 +47,15 @@ describe('planSync', () => {
   });
 
   it('treats a changed doc as a change, even when the text is the same', () => {
-    const before = hashChunk({ id: 'a1', doc: 'area/old', text: 'same' });
+    const before = hashChunk({
+      id: 'a1',
+      doc: 'area/old',
+      audience: 'public' as const,
+      text: 'same',
+    });
     const plan = planSync(
       [{ id: 'a1', contentHash: before }],
-      [{ id: 'a1', doc: 'area/new', text: 'same' }],
+      [{ id: 'a1', doc: 'area/new', audience: 'public' as const, text: 'same' }],
     );
 
     expect(plan.toEmbed.map((c) => c.id)).toEqual(['a1']);

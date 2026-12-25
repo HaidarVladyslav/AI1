@@ -65,9 +65,11 @@ describe('AnswersService', () => {
   it('retrieves the top sections and asks the model with them, labelled by id', async () => {
     const { service, retriever, create } = makeService(async function* () {});
 
-    await collect(service.ask('Can I get a refund on a yearly plan?'));
+    await collect(service.ask('Can I get a refund on a yearly plan?', ['public']));
 
-    expect(retriever.search).toHaveBeenCalledWith('Can I get a refund on a yearly plan?', TOP_K);
+    expect(retriever.search).toHaveBeenCalledWith('Can I get a refund on a yearly plan?', TOP_K, [
+      'public',
+    ]);
     const request = create.mock.calls[0][0] as { messages: { content: string }[] };
     expect(request.messages[0].content).toContain('<section id="b2" doc="billing/refunds">');
     expect(request.messages[0].content).toContain(
@@ -81,7 +83,7 @@ describe('AnswersService', () => {
       yield delta('[b2].');
     });
 
-    const received = await collect(service.ask('Can I get a refund on a yearly plan?'));
+    const received = await collect(service.ask('Can I get a refund on a yearly plan?', ['public']));
 
     expect(received).toEqual([
       { type: 'delta', text: 'Yes, within 14 days ' },
@@ -117,7 +119,7 @@ describe('AnswersService', () => {
       },
     );
 
-    const received = await collect(service.ask('Can I get a refund?'));
+    const received = await collect(service.ask('Can I get a refund?', ['public']));
 
     expect(received.at(-1)).toEqual({
       type: 'error',
@@ -132,7 +134,7 @@ describe('AnswersService', () => {
       throw new Anthropic.RateLimitError(429, undefined, 'slow down', new Headers());
     });
 
-    const received = await collect(service.ask('Can I get a refund?'));
+    const received = await collect(service.ask('Can I get a refund?', ['public']));
 
     expect(received).toEqual([
       { type: 'error', message: 'Rate limited by the LLM provider. Try again in a moment.' },

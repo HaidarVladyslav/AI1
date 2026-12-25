@@ -57,7 +57,7 @@ const service = new AnswersService(llm, new HelpRetriever(store));
 
 async function run(question: string) {
   const events: AnswerEvent[] = [];
-  for await (const event of service.ask(question)) events.push(event);
+  for await (const event of service.ask(question, ['public'])) events.push(event);
   const error = events.find((e) => e.type === 'error');
   if (error) throw new Error(error.message);
   const result = events.find((e) => e.type === 'result');

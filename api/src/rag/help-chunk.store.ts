@@ -3,12 +3,14 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/database.js';
 import { helpChunks } from '../db/schema.js';
+import type { Audience } from '../ingest/help-markdown.js';
 import type { StoredChunk } from '../ingest/plan.js';
 
 export interface ChunkRow {
   id: string;
   file: string;
   doc: string;
+  audience: Audience;
   text: string;
   contentHash: string;
   embedding: number[];
@@ -55,6 +57,7 @@ export class HelpChunkStore {
             set: {
               file: row.file,
               doc: row.doc,
+              audience: row.audience,
               text: row.text,
               contentHash: row.contentHash,
               embedding: row.embedding,
@@ -64,8 +67,13 @@ export class HelpChunkStore {
     });
   }
 
-  /** The top k chunks by cosine similarity to the query vector. */
-  async search(query: number[], k: number): Promise<RankedChunk[]> {
+  /**
+   * The top k chunks by cosine similarity to the query vector, among the audiences given. The
+   * audience filter is in the same query as the ranking, so a chunk the caller may not see is never
+   * returned, not even as a low-ranked result.
+   */
+  async search(query: number[], k: number, audiences: readonly Audience[]): Promise<RankedChunk[]> {
+    if (audiences.length === 0) return [];
     const literal = `[${query.join(',')}]`;
     const distance = sql`${helpChunks.embedding} <=> ${literal}::vector`;
     const rows = await this.db
@@ -76,6 +84,7 @@ export class HelpChunkStore {
         distance,
       })
       .from(helpChunks)
+      .where(inArray(helpChunks.audience, [...audiences]))
       .orderBy(distance)
       .limit(k);
     return rows.map((r) => ({ id: r.id, doc: r.doc, text: r.text, score: 1 - Number(r.distance) }));

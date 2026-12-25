@@ -19,6 +19,7 @@ describe('parseHelpMarkdown', () => {
       {
         id: 'b9',
         doc: 'billing/example',
+        audience: 'public',
         text: 'Billing > Changing plans. Upgrades take effect now.',
       },
     ]);
