@@ -24,6 +24,13 @@ describe('parseHelpMarkdown', () => {
     ]);
   });
 
+  it('ignores a UTF-8 byte-order mark at the start of the file', () => {
+    const chunks = parseHelpMarkdown(
+      '\uFEFF# Billing\n\n<!-- id: b1, doc: billing/plans -->\n## Plans\n\nText.\n',
+    );
+    expect(chunks.map((c) => c.id)).toEqual(['b1']);
+  });
+
   it('refuses a section that has no id comment', () => {
     expect(() => parseHelpMarkdown('# Billing\n\n## Plans\n\nText.\n')).toThrow(/no id comment/);
   });

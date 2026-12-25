@@ -16,7 +16,8 @@ export interface HelpChunk {
  * embedded and matched by BM25. Ids must be unique across all documents: the eval labels use them.
  */
 export function parseHelpMarkdown(source: string): HelpChunk[] {
-  const lines = source.split('\n');
+  // A UTF-8 byte-order mark (written by some Windows editors) would hide the H1 from the match below.
+  const lines = source.replace(/^\uFEFF/, '').split('\n');
   const h1 = lines
     .find((line) => line.startsWith('# '))
     ?.slice(2)
