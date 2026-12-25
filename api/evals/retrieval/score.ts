@@ -92,7 +92,10 @@ function tokenize(text: string): string[] {
     .filter((t) => t && !STOPWORDS.has(t));
 }
 
-/** BM25 (k1 = 1.5, b = 0.75) over the chunk text. Ties keep the corpus order. */
+/**
+ * BM25 (k1 = 1.5, b = 0.75) over the chunk text. Ties break by chunk id, so the result does not
+ * depend on how the files are laid out on disk.
+ */
 const bm25 = (query: string, docs: Chunk[]): string[] => {
   const k1 = 1.5;
   const b = 0.75;
@@ -116,9 +119,9 @@ const bm25 = (query: string, docs: Chunk[]): string[] => {
       const idf = Math.log(1 + (n - (df.get(term) ?? 0) + 0.5) / ((df.get(term) ?? 0) + 0.5));
       score += (idf * f * (k1 + 1)) / (f + k1 * (1 - b + (b * toks.length) / avgLen));
     }
-    return { id: d.id, score, i };
+    return { id: d.id, score };
   });
-  return scored.sort((x, y) => y.score - x.score || x.i - y.i).map((s) => s.id);
+  return scored.sort((x, y) => y.score - x.score || x.id.localeCompare(y.id)).map((s) => s.id);
 };
 
 interface Result {
@@ -138,8 +141,8 @@ async function naiveRagRetriever(): Promise<(query: string, docs: Chunk[]) => Pr
   return async (query, docs) => {
     const q = await embedQuery(query);
     return docs
-      .map((d, i) => ({ id: d.id, i, score: dot(q, passageVectors.get(d.id)!) }))
-      .sort((x, y) => y.score - x.score || x.i - y.i)
+      .map((d) => ({ id: d.id, score: dot(q, passageVectors.get(d.id)!) }))
+      .sort((x, y) => y.score - x.score || x.id.localeCompare(y.id))
       .map((s) => s.id);
   };
 }
@@ -164,8 +167,10 @@ async function hybridRetriever(): Promise<Retriever> {
     for (const ranked of [bm25(query, docs), await dense(query, docs)]) {
       ranked.forEach((id, rank) => fused.set(id, (fused.get(id) ?? 0) + 1 / (RRF_K + rank + 1)));
     }
-    // Map keeps insertion order and sort is stable, so ties keep BM25 order.
-    return [...fused.entries()].sort((x, y) => y[1] - x[1]).map(([id]) => id);
+    // Ties break by chunk id, the same rule as the single retrievers.
+    return [...fused.entries()]
+      .sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
+      .map(([id]) => id);
   };
 }
 
