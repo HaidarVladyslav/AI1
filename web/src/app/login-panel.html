@@ -1,0 +1,39 @@
+@if (checked()) {
+  <section class="panel login">
+    @if (user(); as u) {
+      <p class="muted">
+        Signed in as <strong>{{ u.name }}</strong> ({{ u.role }})
+      </p>
+      <button type="button" class="secondary" (click)="signOut()">Sign out</button>
+    } @else {
+      <form (ngSubmit)="signIn()">
+        <label for="login-email">Email</label>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          autocomplete="username"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          required
+        />
+        <label for="login-password">Password</label>
+        <input
+          id="login-password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          required
+        />
+        <div class="actions">
+          <button type="submit" [disabled]="busy()">Sign in</button>
+        </div>
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
+      </form>
+    }
+  </section>
+}

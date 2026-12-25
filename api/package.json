@@ -27,7 +27,8 @@
     "db:migrate": "drizzle-kit migrate",
     "eval:retrieval": "tsx evals/retrieval/score.ts",
     "eval:answers": "tsx evals/answers/run.ts",
-    "ingest:help": "tsx src/ingest/enqueue-help.ts"
+    "ingest:help": "tsx src/ingest/enqueue-help.ts",
+    "seed:users": "tsx src/auth/seed-users.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

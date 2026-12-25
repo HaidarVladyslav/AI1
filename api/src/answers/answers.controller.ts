@@ -1,11 +1,16 @@
-import { Body, Controller, Header, HttpCode, Post, Res } from '@nestjs/common';
-import type { Response } from 'express';
-import { AnswersService, PUBLIC_AUDIENCES } from './answers.service.js';
+import { Body, Controller, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { AuthService } from '../auth/auth.service.js';
+import { audiencesFor } from '../auth/session.js';
+import { AnswersService } from './answers.service.js';
 import { AnswerBody } from './answers.schemas.js';
 
 @Controller('answers')
 export class AnswersController {
-  constructor(private readonly answers: AnswersService) {}
+  constructor(
+    private readonly answers: AnswersService,
+    private readonly auth: AuthService,
+  ) {}
 
   /**
    * Streams NDJSON: one AnswerEvent per line, same contract as POST /api/tickets/analyze.
@@ -15,14 +20,18 @@ export class AnswersController {
   @HttpCode(200)
   @Header('Content-Type', 'application/x-ndjson')
   @Header('Cache-Control', 'no-cache')
-  ask(@Body({ schema: AnswerBody }) body: AnswerBody, @Res({ passthrough: true }) res?: Response) {
+  ask(
+    @Body({ schema: AnswerBody }) body: AnswerBody,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
     const abort = new AbortController();
     res?.on('close', () => {
       if (!res.writableFinished) abort.abort();
     });
-    // No sign-in yet, so every caller is anonymous and sees public sections only. Once sign-in
-    // exists, the audiences come from the signed-in user here.
-    const events = this.answers.ask(body.question, PUBLIC_AUDIENCES, abort.signal);
+    // Staff and admins see staff sections too; everyone else (and anonymous callers) sees public only.
+    const audiences = audiencesFor(this.auth.sessionFrom(req.headers.cookie));
+    const events = this.answers.ask(body.question, audiences, abort.signal);
     return new ReadableStream<string>({
       async pull(controller) {
         try {

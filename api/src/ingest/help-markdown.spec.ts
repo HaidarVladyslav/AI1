@@ -42,13 +42,13 @@ describe('parseHelpMarkdown', () => {
 });
 
 describe('help documents', () => {
-  it('has the 37 sections the eval labels point at', () => {
+  it('has the 38 sections (37 for the eval labels, plus the staff section)', () => {
     const ids = loadHelpDocuments()
       .flatMap((d) => d.chunks.map((c) => c.id))
       .sort();
 
-    expect(ids).toHaveLength(37);
-    expect(ids).toEqual(expect.arrayContaining(['b1', 'p8', 'x3']));
+    expect(ids).toHaveLength(38);
+    expect(ids).toEqual(expect.arrayContaining(['b1', 'p8', 'x3', 'st1']));
   });
 
   it('have unique ids across all files', () => {

@@ -35,4 +35,15 @@ export const helpChunks = pgTable('help_chunks', {
   embedding: vector384('embedding').notNull(),
 });
 
-export const schema = { tickets, helpChunks };
+/** Accounts that can sign in. role: "customer", "staff" or "admin" (see src/auth). */
+export const users = pgTable('users', {
+  id: uuid()
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  email: text().notNull().unique(),
+  name: text().notNull(),
+  role: text().notNull(),
+  passwordHash: text('password_hash').notNull(),
+});
+
+export const schema = { tickets, helpChunks, users };

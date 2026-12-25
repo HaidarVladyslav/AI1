@@ -44,7 +44,7 @@ export function splitAnswer(answer: string, knownIds: readonly string[]): Answer
   const known = new Set(knownIds);
   const parts: AnswerPart[] = [];
   let last = 0;
-  for (const match of answer.matchAll(/\[([a-z]\d+)\]/g)) {
+  for (const match of answer.matchAll(/\[([a-z]+\d+)\]/g)) {
     const [marker, id] = match;
     if (!known.has(id)) continue;
     const at = match.index ?? 0;

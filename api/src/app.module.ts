@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AuthModule } from './auth/auth.module.js';
 import { AnswersModule } from './answers/answers.module.js';
 import { IngestModule } from './ingest/ingest.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
@@ -21,6 +22,7 @@ import { TicketsModule } from './tickets/tickets.module.js';
       }),
     }),
     TicketsModule,
+    AuthModule,
     AnswersModule,
     IngestModule,
   ],
