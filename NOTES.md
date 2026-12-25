@@ -4,6 +4,34 @@ What I tried, what broke, what I learned, and the numbers. Newest entries on top
 
 ---
 
+## 2025-12-25 (Week 3): ingestion into Postgres, and the first browser check
+
+### What I built
+
+- Help documents are Markdown files in `api/content/help/`, one per area, one section per `##`. Each section has an id comment above it. The 37 sections are the same text as before, now in files.
+- A BullMQ job per document parses the file, hashes each section, and embeds only new or changed ones. Removed sections are deleted. The index is a pgvector table, `help_chunks`, and the chat retrieves from it.
+- `npm run ingest:help` queues the jobs; the worker runs in the API.
+
+### What I checked
+
+- An unchanged rerun rewrites nothing. Editing one sentence rewrites only that row.
+- Adding a temporary document raised the count from 37 to 38. Deleting it brought the count back to 37, with no rows left for that file.
+- The answer eval passes 27 of 27 against Postgres.
+- The chat works in the browser.
+
+### What broke, and what I learned
+
+- The API wouldn't start. BullMQ needs `ioredis`, which wasn't installed. Also, `tsx` skips the type metadata Nest needs for injection, so the API has to run from the Nest build.
+- The first deletion test looked like it had failed, but the enqueue step had failed silently and my script hid the error. The real cause: the Markdown parser rejected files saved with a byte-order mark, which PowerShell writes. Fixed and tested.
+- BM25 and hybrid numbers moved when the file order changed, because ties were broken by position. Ties now break by chunk id. Naive RAG is unchanged.
+
+### Next
+
+- Staff and customer permissions. This needs a sign-in decision first.
+- Real help documents, when available.
+
+---
+
 ## 2026-12-23 (Week 3): clickable citations in the chat
 
 ### What I built
